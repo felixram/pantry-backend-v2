@@ -128,7 +128,13 @@ export const getSuggestedPOs = authedProcedure
     for (const stock of lowStockItems) {
       if (!stock.product) continue;
 
-      const projectedQty = stock.qty - (stock.expectedUsage ?? 0);
+      // Floor projected qty at 0 — expectedUsage can exceed qty (a big
+      // upcoming event, a bad manual entry), and letting projectedQty go
+      // negative made rawOrderQty = parLevel - projectedQty exceed parLevel,
+      // i.e. "order more than the par level" the more negative it got. A
+      // projection can't really be negative stock, so clamp it: this caps
+      // rawOrderQty at parLevel and keeps the displayed projected_qty >= 0.
+      const projectedQty = Math.max(0, stock.qty - (stock.expectedUsage ?? 0));
       const rawOrderQty = (stock.parLevel ?? 0) - projectedQty;
       if (rawOrderQty <= 0) continue;
 

@@ -1,0 +1,18 @@
+node_modules
+dist
+coverage
+drizzle
+package-lock.json
+
+#AI skill files
+.agents
+.claude
+
+#Docs: formatting markdown is a separate decision
+*.md
+
+# Mirrored byte-for-byte with ../v2/src/lib/ (see currency.test.ts).
+# Remove these once the frontend repo uses the same Prettier config.
+src/types/currency.ts
+src/utils/formatMoney.ts
+src/types/stockAdjustmentReason.ts

@@ -1,10 +1,18 @@
-import { boolean, index, pgTable, real, text, uuid, varchar } from "drizzle-orm/pg-core"
-import { createdAt, id, updatedAt } from "../schemaHelpers.ts"
-import { relations } from "drizzle-orm"
-import { Invoice } from "./invoice.ts"
-import { Product } from "./product.ts"
-import { PurchaseOrderItem } from "./purchaseOrderItem.ts"
-import { TaxRate } from "./taxRate.ts"
+import {
+  boolean,
+  index,
+  pgTable,
+  real,
+  text,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+import { createdAt, id, updatedAt } from "../schemaHelpers.ts";
+import { relations } from "drizzle-orm";
+import { Invoice } from "./invoice.ts";
+import { Product } from "./product.ts";
+import { PurchaseOrderItem } from "./purchaseOrderItem.ts";
+import { TaxRate } from "./taxRate.ts";
 
 export const InvoiceItem = pgTable(
   "invoice_item",
@@ -26,14 +34,22 @@ export const InvoiceItem = pgTable(
     matched_product_id: uuid("matched_product_id").references(() => Product.id),
     match_confidence: real("match_confidence"),
     match_method: varchar("match_method", { length: 20 }),
-    matched_po_item_id: uuid("matched_po_item_id").references(() => PurchaseOrderItem.id),
+    matched_po_item_id: uuid("matched_po_item_id").references(
+      () => PurchaseOrderItem.id,
+    ),
     // Discrepancy flags
-    has_qty_discrepancy: boolean("has_qty_discrepancy").notNull().default(false),
-    has_price_discrepancy: boolean("has_price_discrepancy").notNull().default(false),
+    has_qty_discrepancy: boolean("has_qty_discrepancy")
+      .notNull()
+      .default(false),
+    has_price_discrepancy: boolean("has_price_discrepancy")
+      .notNull()
+      .default(false),
     qty_discrepancy_amount: real("qty_discrepancy_amount"),
     price_discrepancy_amount: real("price_discrepancy_amount"),
     // Admin overrides
-    confirmed_product_id: uuid("confirmed_product_id").references(() => Product.id),
+    confirmed_product_id: uuid("confirmed_product_id").references(
+      () => Product.id,
+    ),
     confirmed_qty: real("confirmed_qty"),
     confirmed_unit_price: real("confirmed_unit_price"),
     // Tax fields
@@ -45,8 +61,12 @@ export const InvoiceItem = pgTable(
     // is the closest configured TaxRate found by effective-rate matching at
     // import time (see taxRateMatcher.ts), confirmed_tax_rate_id is the
     // reviewer's pick/override (including a rate created on the spot).
-    matched_tax_rate_id: uuid("matched_tax_rate_id").references(() => TaxRate.id),
-    confirmed_tax_rate_id: uuid("confirmed_tax_rate_id").references(() => TaxRate.id),
+    matched_tax_rate_id: uuid("matched_tax_rate_id").references(
+      () => TaxRate.id,
+    ),
+    confirmed_tax_rate_id: uuid("confirmed_tax_rate_id").references(
+      () => TaxRate.id,
+    ),
     // Accuracy tracking (set on confirmation)
     product_match_correct: boolean("product_match_correct"),
     price_extraction_correct: boolean("price_extraction_correct"),
@@ -58,8 +78,8 @@ export const InvoiceItem = pgTable(
     index().on(t.invoice_id),
     index().on(t.matched_product_id),
     index().on(t.matched_po_item_id),
-  ]
-)
+  ],
+);
 
 export const InvoiceItemRelations = relations(InvoiceItem, ({ one }) => ({
   invoice: one(Invoice, {
@@ -90,4 +110,4 @@ export const InvoiceItemRelations = relations(InvoiceItem, ({ one }) => ({
     references: [TaxRate.id],
     relationName: "confirmedTaxRate",
   }),
-}))
+}));

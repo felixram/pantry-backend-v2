@@ -19,7 +19,7 @@ export const createStock = authedMutation
       minimumStockLevel: z.number().nonnegative().optional(),
       parLevel: z.number().nonnegative().optional(),
       unit_name: z.string().optional(),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -32,7 +32,10 @@ export const createStock = authedMutation
     return await ctx.db.transaction(async (tx) => {
       // Validate product exists
       const product = await tx.query.Product.findFirst({
-        where: and(eq(Product.id, input.product_id), eq(Product.tenant_id, ctx.tenantId!)),
+        where: and(
+          eq(Product.id, input.product_id),
+          eq(Product.tenant_id, ctx.tenantId!),
+        ),
       });
 
       if (!product) {
@@ -44,7 +47,10 @@ export const createStock = authedMutation
 
       // Validate location exists
       const location = await tx.query.Location.findFirst({
-        where: and(eq(Location.id, input.location_id), eq(Location.tenant_id, ctx.tenantId!)),
+        where: and(
+          eq(Location.id, input.location_id),
+          eq(Location.tenant_id, ctx.tenantId!),
+        ),
       });
 
       if (!location) {
@@ -68,8 +74,10 @@ export const createStock = authedMutation
         input.unit_name ? toBaseUnits(qty, conversions, input.unit_name) : qty;
 
       const baseQty = convert(input.qty);
-      const baseMinimum = input.minimumStockLevel != null ? convert(input.minimumStockLevel) : 0;
-      const baseParLevel = input.parLevel != null ? convert(input.parLevel) : null;
+      const baseMinimum =
+        input.minimumStockLevel != null ? convert(input.minimumStockLevel) : 0;
+      const baseParLevel =
+        input.parLevel != null ? convert(input.parLevel) : null;
 
       // Same par >= minimum rule enforced by setParLevel — reject inconsistent
       // levels at creation time too, not just on later updates.
@@ -85,14 +93,15 @@ export const createStock = authedMutation
         where: and(
           eq(Stock.location_id, input.location_id),
           eq(Stock.productId, input.product_id),
-          eq(Stock.tenant_id, ctx.tenantId!)
+          eq(Stock.tenant_id, ctx.tenantId!),
         ),
       });
 
       if (existingStock) {
         throw new TRPCError({
           code: "CONFLICT",
-          message: "Stock record already exists for this product at this location",
+          message:
+            "Stock record already exists for this product at this location",
         });
       }
 
@@ -105,15 +114,17 @@ export const createStock = authedMutation
           qty: baseQty,
           minimumStockLevel: baseMinimum,
           parLevel: baseParLevel,
-          display_unit: input.unit_name && conversionFactor !== 1 ? input.unit_name : null,
+          display_unit:
+            input.unit_name && conversionFactor !== 1 ? input.unit_name : null,
           tenant_id: ctx.tenantId!,
         })
         .returning();
 
       // Log initial stock movement
-      const reason = input.unit_name && conversionFactor !== 1
-        ? `Initial stock setup (${input.qty} ${input.unit_name} = ${baseQty} base units)`
-        : "Initial stock setup";
+      const reason =
+        input.unit_name && conversionFactor !== 1
+          ? `Initial stock setup (${input.qty} ${input.unit_name} = ${baseQty} base units)`
+          : "Initial stock setup";
 
       await tx.insert(StockMovement).values({
         product_id: input.product_id,

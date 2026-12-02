@@ -1,8 +1,19 @@
-import { boolean, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core"
-import { createdAt, id, updatedAt } from "../schemaHelpers.ts"
-import { relations } from "drizzle-orm"
-import { Tenant } from "./tenant.ts"
-import { Supplier } from "./supplier.ts"
+import {
+  boolean,
+  integer,
+  jsonb,
+  pgTable,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+import { createdAt, id, updatedAt } from "../schemaHelpers.ts";
+import { relations } from "drizzle-orm";
+import { Tenant } from "./tenant.ts";
+import { Supplier } from "./supplier.ts";
 
 export const SupplierInvoiceProfile = pgTable(
   "supplier_invoice_profile",
@@ -14,8 +25,12 @@ export const SupplierInvoiceProfile = pgTable(
     supplier_id: uuid("supplier_id")
       .notNull()
       .references(() => Supplier.id),
-    total_invoices_processed: integer("total_invoices_processed").notNull().default(0),
-    total_items_processed: integer("total_items_processed").notNull().default(0),
+    total_invoices_processed: integer("total_invoices_processed")
+      .notNull()
+      .default(0),
+    total_items_processed: integer("total_items_processed")
+      .notNull()
+      .default(0),
     has_discount_column: boolean("has_discount_column"),
     typical_discount_label: text("typical_discount_label"),
     default_tax_behavior: varchar("default_tax_behavior", { length: 20 }),
@@ -35,10 +50,10 @@ export const SupplierInvoiceProfile = pgTable(
   (t) => [
     uniqueIndex("supplier_invoice_profile_tenant_supplier_unique").on(
       t.tenant_id,
-      t.supplier_id
+      t.supplier_id,
     ),
-  ]
-)
+  ],
+);
 
 export const SupplierInvoiceProfileRelations = relations(
   SupplierInvoiceProfile,
@@ -51,5 +66,5 @@ export const SupplierInvoiceProfileRelations = relations(
       fields: [SupplierInvoiceProfile.supplier_id],
       references: [Supplier.id],
     }),
-  })
-)
+  }),
+);

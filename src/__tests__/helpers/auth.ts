@@ -1,4 +1,4 @@
-import { createCountSessionToken } from '../../utils/tokenUtils.js';
+import { createCountSessionToken } from "../../utils/tokenUtils.js";
 
 // Real account sessions are Clerk's job now (see resolveAuthContext.ts) and
 // aren't practical to fake in unit/integration tests without hitting Clerk's
@@ -6,7 +6,10 @@ import { createCountSessionToken } from '../../utils/tokenUtils.js';
 // the inventory-count magic-link flow) is a fully local, JWT_SECRET-signed
 // mechanism keyed by a plain local User.id — reused here as the test auth
 // backdoor for any test that exercises the app over HTTP.
-export function createTestToken(userId: string, role: 'USER' | 'ADMIN' | 'MANAGER' = 'USER') {
+export function createTestToken(
+  userId: string,
+  role: "USER" | "ADMIN" | "MANAGER" = "USER",
+) {
   return createCountSessionToken({ id: userId, role });
 }
 

@@ -1,10 +1,10 @@
-import { index, pgTable, text, uuid, varchar } from "drizzle-orm/pg-core"
-import { id, createdAt, updatedAt, deletedAt } from "../schemaHelpers.ts"
-import { relations } from "drizzle-orm"
-import { StockMovement } from "./stockMovement.ts"
-import { Location } from "./location.ts"
-import { Tenant } from "./tenant.ts"
-import { ROLES, STATUS } from "../../types/user.ts"
+import { index, pgTable, text, uuid, varchar } from "drizzle-orm/pg-core";
+import { id, createdAt, updatedAt, deletedAt } from "../schemaHelpers.ts";
+import { relations } from "drizzle-orm";
+import { StockMovement } from "./stockMovement.ts";
+import { Location } from "./location.ts";
+import { Tenant } from "./tenant.ts";
+import { ROLES, STATUS } from "../../types/user.ts";
 
 export const User = pgTable(
   "user",
@@ -34,8 +34,8 @@ export const User = pgTable(
     index().on(t.location_id),
     index().on(t.tenant_id),
     index().on(t.clerk_user_id),
-  ]
-)
+  ],
+);
 
 export const userRelations = relations(User, ({ many, one }) => ({
   stockMovement: many(StockMovement),
@@ -47,4 +47,4 @@ export const userRelations = relations(User, ({ many, one }) => ({
     fields: [User.tenant_id],
     references: [Tenant.id],
   }),
-}))
+}));

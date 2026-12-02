@@ -71,10 +71,7 @@ export const getAllProductsProcedure = authedProcedure
     // wait for one before starting the other.
     const [countResult, products] = await Promise.all([
       // Total count with filters (fast, single column)
-      ctx.db
-        .select({ count: count() })
-        .from(Product)
-        .where(whereCondition),
+      ctx.db.select({ count: count() }).from(Product).where(whereCondition),
 
       // Paginated products with ONLY specific columns
       ctx.db.query.Product.findMany({
@@ -98,7 +95,12 @@ export const getAllProductsProcedure = authedProcedure
             columns: { id: true, name: true }, // not fetch supplier address, phone, etc.
           },
           category: {
-            columns: { id: true, name: true, tax_rate_id: true, is_tax_exempt: true },
+            columns: {
+              id: true,
+              name: true,
+              tax_rate_id: true,
+              is_tax_exempt: true,
+            },
           },
           version: {
             columns: {
@@ -111,7 +113,13 @@ export const getAllProductsProcedure = authedProcedure
             },
           },
           unitConversions: {
-            columns: { id: true, unit_name: true, conversion_factor: true, is_base_unit: true, is_purchasable: true },
+            columns: {
+              id: true,
+              unit_name: true,
+              conversion_factor: true,
+              is_base_unit: true,
+              is_purchasable: true,
+            },
           },
         },
         limit: input.limit,
@@ -132,10 +140,19 @@ export const getAllProductsProcedure = authedProcedure
       const calculatedPrices =
         version && conversions.length > 0
           ? {
-              cost: allUnitPrices(version.costPrice, version.costPriceUnit ?? null, conversions),
+              cost: allUnitPrices(
+                version.costPrice,
+                version.costPriceUnit ?? null,
+                conversions,
+              ),
               selling:
-                version.sellingPrice !== null && version.sellingPrice !== undefined
-                  ? allUnitPrices(version.sellingPrice, version.sellingPriceUnit ?? null, conversions)
+                version.sellingPrice !== null &&
+                version.sellingPrice !== undefined
+                  ? allUnitPrices(
+                      version.sellingPrice,
+                      version.sellingPriceUnit ?? null,
+                      conversions,
+                    )
                   : null,
               baseUnitName: findBaseUnit(conversions)?.unit_name ?? null,
             }

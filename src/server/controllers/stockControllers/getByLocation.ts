@@ -29,7 +29,7 @@ export const getStockByLocation = authedProcedure
       where: and(
         eq(Stock.location_id, input.location_id),
         eq(Stock.tenant_id, ctx.tenantId),
-        isNull(Stock.deletedAt)
+        isNull(Stock.deletedAt),
       ),
       with: {
         location: true,

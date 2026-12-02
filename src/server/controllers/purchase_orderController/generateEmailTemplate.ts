@@ -36,7 +36,7 @@ export const generateEmailTemplate = authedProcedure
   .input(
     z.object({
       purchase_order_id: z.string(),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -47,7 +47,10 @@ export const generateEmailTemplate = authedProcedure
     }
 
     const purchaseOrder = await ctx.db.query.PurchaseOrder.findFirst({
-      where: and(eq(PurchaseOrder.id, input.purchase_order_id), eq(PurchaseOrder.tenant_id, ctx.tenantId)),
+      where: and(
+        eq(PurchaseOrder.id, input.purchase_order_id),
+        eq(PurchaseOrder.tenant_id, ctx.tenantId),
+      ),
       with: {
         supplier: true,
         destinationLocation: true,
@@ -75,23 +78,37 @@ export const generateEmailTemplate = authedProcedure
     }
 
     if (purchaseOrder.destination_location_id) {
-      validateLocationAccess(ctx.user!, ctx.userLocationId, purchaseOrder.destination_location_id);
+      validateLocationAccess(
+        ctx.user!,
+        ctx.userLocationId,
+        purchaseOrder.destination_location_id,
+      );
     }
 
-    validatePermission(ctx.user!.role as userRoles, purchaseOrder.status, "email_supplier");
+    validatePermission(
+      ctx.user!.role as userRoles,
+      purchaseOrder.status,
+      "email_supplier",
+    );
 
     const sender = await ctx.db.query.User.findFirst({
       where: eq(User.id, ctx.user!.id),
       columns: { name: true, last_name: true },
     });
-    const senderName = [sender?.name, sender?.last_name].filter(Boolean).join(" ").trim();
+    const senderName = [sender?.name, sender?.last_name]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
 
     const loc = purchaseOrder.destinationLocation;
     const deliverToLines: string[] = [];
     if (loc) {
       deliverToLines.push(`Deliver to: ${loc.name}`);
       if (loc.address) deliverToLines.push(`  ${loc.address}`);
-      const cityLine = [loc.city, [loc.state, loc.postalCode].filter(Boolean).join(" ")]
+      const cityLine = [
+        loc.city,
+        [loc.state, loc.postalCode].filter(Boolean).join(" "),
+      ]
         .filter(Boolean)
         .join(", ");
       if (cityLine) deliverToLines.push(`  ${cityLine}`);
@@ -114,11 +131,13 @@ export const generateEmailTemplate = authedProcedure
       // The editable, reusable body: this supplier's saved template, or the
       // built-in default. The frontend renders it with `values` and can
       // save an edited version back via supplier.update.
-      template: purchaseOrder.supplier.email_template ?? DEFAULT_ORDER_EMAIL_TEMPLATE,
+      template:
+        purchaseOrder.supplier.email_template ?? DEFAULT_ORDER_EMAIL_TEMPLATE,
       defaultTemplate: DEFAULT_ORDER_EMAIL_TEMPLATE,
       isCustom: !!purchaseOrder.supplier.email_template,
       values: {
-        supplier_contact: purchaseOrder.supplier.contact_name || purchaseOrder.supplier.name,
+        supplier_contact:
+          purchaseOrder.supplier.contact_name || purchaseOrder.supplier.name,
         supplier_name: purchaseOrder.supplier.name,
         po_number: purchaseOrder.po_number,
         order_date: new Date(purchaseOrder.createdAt).toLocaleDateString(),

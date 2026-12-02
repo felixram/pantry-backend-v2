@@ -14,7 +14,7 @@ export const deletePurchaseOrder = authedMutation
   .input(
     z.object({
       purchaseOrderId: z.uuid(),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -26,7 +26,10 @@ export const deletePurchaseOrder = authedMutation
 
     // Fetch the order to check its current status
     const order = await ctx.db.query.PurchaseOrder.findFirst({
-      where: and(eq(PurchaseOrder.id, input.purchaseOrderId), eq(PurchaseOrder.tenant_id, ctx.tenantId)),
+      where: and(
+        eq(PurchaseOrder.id, input.purchaseOrderId),
+        eq(PurchaseOrder.tenant_id, ctx.tenantId),
+      ),
     });
 
     if (!order) {
@@ -38,7 +41,11 @@ export const deletePurchaseOrder = authedMutation
 
     // Validate location access for location-scoped users
     if (order.destination_location_id) {
-      validateLocationAccess(ctx.user!, ctx.userLocationId, order.destination_location_id);
+      validateLocationAccess(
+        ctx.user!,
+        ctx.userLocationId,
+        order.destination_location_id,
+      );
     }
 
     // Check if order is in a terminal state for this role
@@ -51,17 +58,18 @@ export const deletePurchaseOrder = authedMutation
     }
 
     // Validate permission to delete using permission matrix
-    validatePermission(
-      userRole,
-      order.status,
-      "delete"
-    );
+    validatePermission(userRole, order.status, "delete");
 
     // Soft delete the order
     await ctx.db
       .update(PurchaseOrder)
       .set({ deletedAt: new Date(Date.now()) })
-      .where(and(eq(PurchaseOrder.id, input.purchaseOrderId), eq(PurchaseOrder.tenant_id, ctx.tenantId)));
+      .where(
+        and(
+          eq(PurchaseOrder.id, input.purchaseOrderId),
+          eq(PurchaseOrder.tenant_id, ctx.tenantId),
+        ),
+      );
 
     return { message: "Order deleted successfully" };
   });

@@ -7,9 +7,9 @@ import {
   restoreCategoryProcedure,
   getDeletedCategoriesProcedure,
   getCategoryAuditLogProcedure,
-} from "../../controllers/categoryControllers/index.ts"
+} from "../../controllers/categoryControllers/index.ts";
 
-import { t } from "../../trpc.ts"
+import { t } from "../../trpc.ts";
 
 export const categoryRouter = t.router({
   create: createCategoryProcedure,
@@ -20,4 +20,4 @@ export const categoryRouter = t.router({
   restore: restoreCategoryProcedure,
   getDeleted: getDeletedCategoriesProcedure,
   getAuditLog: getCategoryAuditLogProcedure,
-})
+});

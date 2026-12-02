@@ -3,18 +3,18 @@ export const ROLES = {
   admin: "ADMIN",
   manager: "MANAGER",
   user: "USER",
-} as const
+} as const;
 
-export type userRoles = (typeof ROLES)[keyof typeof ROLES]
+export type userRoles = (typeof ROLES)[keyof typeof ROLES];
 
 /** Returns true if the role has elevated (admin-like) capabilities */
 export function hasElevatedRole(role: string): boolean {
-  return role === ROLES.admin || role === ROLES.manager
+  return role === ROLES.admin || role === ROLES.manager;
 }
 
 /** Returns true if the role is scoped to a specific location */
 export function isLocationScoped(role: string): boolean {
-  return role === ROLES.user || role === ROLES.manager
+  return role === ROLES.user || role === ROLES.manager;
 }
 
 // Clerk's free plan only ships two built-in org roles (org:admin,
@@ -23,7 +23,7 @@ export function isLocationScoped(role: string): boolean {
 // (see resolveAuthContext.ts); Clerk only ever needs this coarse admin/
 // member split for its own dashboard bookkeeping.
 export function toClerkOrgRole(role: string): "org:admin" | "org:member" {
-  return role === ROLES.admin ? "org:admin" : "org:member"
+  return role === ROLES.admin ? "org:admin" : "org:member";
 }
 
 //user activity
@@ -34,6 +34,6 @@ export function toClerkOrgRole(role: string): "org:admin" | "org:member" {
 export const STATUS = {
   active: "ACTIVE",
   inactive: "INACTIVE",
-} as const
+} as const;
 
-export type userStatus = (typeof STATUS)[keyof typeof STATUS]
+export type userStatus = (typeof STATUS)[keyof typeof STATUS];

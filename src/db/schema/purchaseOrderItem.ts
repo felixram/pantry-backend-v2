@@ -1,8 +1,8 @@
-import { index, pgTable, real, uuid, text } from "drizzle-orm/pg-core"
-import { createdAt, deletedAt, id, updatedAt } from "../schemaHelpers.ts"
-import { PurchaseOrder } from "./purchaseOrder.ts"
-import { Product } from "./product.ts"
-import { relations } from "drizzle-orm"
+import { index, pgTable, real, uuid, text } from "drizzle-orm/pg-core";
+import { createdAt, deletedAt, id, updatedAt } from "../schemaHelpers.ts";
+import { PurchaseOrder } from "./purchaseOrder.ts";
+import { Product } from "./product.ts";
+import { relations } from "drizzle-orm";
 
 export const PurchaseOrderItem = pgTable(
   "purchase_order_item",
@@ -34,8 +34,8 @@ export const PurchaseOrderItem = pgTable(
     updatedAt,
     deletedAt,
   },
-  (t) => [index().on(t.purchase_order_id), index().on(t.product_id)]
-)
+  (t) => [index().on(t.purchase_order_id), index().on(t.product_id)],
+);
 
 export const PurchaseOrderItemsRelations = relations(
   PurchaseOrderItem,
@@ -48,5 +48,5 @@ export const PurchaseOrderItemsRelations = relations(
       fields: [PurchaseOrderItem.purchase_order_id],
       references: [PurchaseOrder.id],
     }),
-  })
-)
+  }),
+);

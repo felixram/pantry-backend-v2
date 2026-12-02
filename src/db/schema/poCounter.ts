@@ -1,7 +1,7 @@
-import { index, integer, pgTable, unique, uuid } from "drizzle-orm/pg-core"
-import { createdAt, id, updatedAt } from "../schemaHelpers.ts"
-import { Tenant } from "./tenant.ts"
-import { relations } from "drizzle-orm"
+import { index, integer, pgTable, unique, uuid } from "drizzle-orm/pg-core";
+import { createdAt, id, updatedAt } from "../schemaHelpers.ts";
+import { Tenant } from "./tenant.ts";
+import { relations } from "drizzle-orm";
 
 export const POCounter = pgTable(
   "po_counter",
@@ -18,12 +18,12 @@ export const POCounter = pgTable(
   (t) => [
     unique().on(t.year, t.tenant_id), // Each tenant has independent PO number sequence per year
     index().on(t.tenant_id),
-  ]
-)
+  ],
+);
 
 export const POCounterRelations = relations(POCounter, ({ one }) => ({
   tenant: one(Tenant, {
     fields: [POCounter.tenant_id],
     references: [Tenant.id],
   }),
-}))
+}));

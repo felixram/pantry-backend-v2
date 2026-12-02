@@ -3,7 +3,10 @@ import { InventoryCountEntry } from "../../../../db/schema/inventoryCountEntry.t
 import { Stock } from "../../../../db/schema/stock.ts";
 import { StockMovement } from "../../../../db/schema/stockMovement.ts";
 import { ProductUnitConversion } from "../../../../db/schema/productUnitConversion.ts";
-import { tryGetFactor, type UnitConversion } from "../../../../utils/unitConversion.ts";
+import {
+  tryGetFactor,
+  type UnitConversion,
+} from "../../../../utils/unitConversion.ts";
 import type { ExtractTablesWithRelations } from "drizzle-orm";
 import type { PgTransaction } from "drizzle-orm/pg-core";
 import type { PostgresJsQueryResultHKT } from "drizzle-orm/postgres-js";
@@ -43,7 +46,13 @@ export interface ApplyCountToStockResult {
  */
 export async function applyCountToStock(
   tx: TransactionContext,
-  { sessionId, locationId, weekIdentifier, userId, tenantId }: ApplyCountToStockParams,
+  {
+    sessionId,
+    locationId,
+    weekIdentifier,
+    userId,
+    tenantId,
+  }: ApplyCountToStockParams,
 ): Promise<ApplyCountToStockResult> {
   // Fetch all entries with stock data
   const entries = await tx.query.InventoryCountEntry.findMany({
@@ -90,7 +99,9 @@ export async function applyCountToStock(
     // (recorded before this column existed) fall back to a live lookup.
     const productConversions = conversionsByProduct.get(entry.product_id) ?? [];
     const conversionFactor =
-      entry.unit_conversion_factor ?? tryGetFactor(productConversions, entry.unit) ?? 1;
+      entry.unit_conversion_factor ??
+      tryGetFactor(productConversions, entry.unit) ??
+      1;
     const qtyInBaseUnits = effectiveQty * conversionFactor;
 
     const variance = qtyInBaseUnits - entry.expected_qty;
@@ -128,7 +139,9 @@ export async function applyCountToStock(
       await tx
         .update(Stock)
         .set({ qty: sql`${Stock.qty} + ${variance}` })
-        .where(and(eq(Stock.id, entry.stock_id), eq(Stock.tenant_id, tenantId)));
+        .where(
+          and(eq(Stock.id, entry.stock_id), eq(Stock.tenant_id, tenantId)),
+        );
     }
 
     adjustedItems++;

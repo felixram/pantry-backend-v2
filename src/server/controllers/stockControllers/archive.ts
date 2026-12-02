@@ -9,7 +9,7 @@ export const archiveStock = adminMutation
   .input(
     z.object({
       stock_id: z.string(),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -20,7 +20,10 @@ export const archiveStock = adminMutation
     }
 
     const stock = await ctx.db.query.Stock.findFirst({
-      where: and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId)),
+      where: and(
+        eq(Stock.id, input.stock_id),
+        eq(Stock.tenant_id, ctx.tenantId),
+      ),
     });
 
     if (!stock) {
@@ -51,7 +54,9 @@ export const archiveStock = adminMutation
     const [archived] = await ctx.db
       .update(Stock)
       .set({ deletedAt: new Date() })
-      .where(and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId)))
+      .where(
+        and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId)),
+      )
       .returning();
 
     return {

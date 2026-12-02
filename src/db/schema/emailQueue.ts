@@ -1,8 +1,17 @@
-import { index, integer, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core"
-import { sql } from "drizzle-orm"
-import { relations } from "drizzle-orm"
-import { createdAt, id, updatedAt } from "../schemaHelpers.ts"
-import { Tenant } from "./tenant.ts"
+import {
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { relations } from "drizzle-orm";
+import { createdAt, id, updatedAt } from "../schemaHelpers.ts";
+import { Tenant } from "./tenant.ts";
 
 // Outbound email waiting room. Callers render a template and INSERT one row
 // (services/email/enqueueEmail.ts); a 1s in-process ticker on the api
@@ -33,7 +42,9 @@ export const EmailQueue = pgTable(
     idempotency_key: text("idempotency_key"),
     attempts: integer("attempts").notNull().default(0),
     max_attempts: integer("max_attempts").notNull().default(5),
-    next_attempt_at: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+    next_attempt_at: timestamp("next_attempt_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
     // Set when a worker claims the row; cleared on settle. A row stuck in
     // `processing` past a grace window (api died mid-send) is reclaimed.
     locked_at: timestamp("locked_at", { withTimezone: true }),
@@ -53,9 +64,12 @@ export const EmailQueue = pgTable(
     uniqueIndex("email_queue_idempotency_key_idx").on(t.idempotency_key),
     index("email_queue_status_idx").on(t.status),
     index("email_queue_tenant_idx").on(t.tenant_id),
-  ]
-)
+  ],
+);
 
 export const emailQueueRelations = relations(EmailQueue, ({ one }) => ({
-  tenant: one(Tenant, { fields: [EmailQueue.tenant_id], references: [Tenant.id] }),
-}))
+  tenant: one(Tenant, {
+    fields: [EmailQueue.tenant_id],
+    references: [Tenant.id],
+  }),
+}));

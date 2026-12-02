@@ -1,6 +1,10 @@
 import { TRPCError } from "@trpc/server";
 import { ORDER_STATUS, TERMINAL_STATES } from "../../../../types/orders.ts";
-import { ROLES, hasElevatedRole, type userRoles } from "../../../../types/user.ts";
+import {
+  ROLES,
+  hasElevatedRole,
+  type userRoles,
+} from "../../../../types/user.ts";
 
 /**
  * Status transition validation - state machine pattern
@@ -31,12 +35,12 @@ const validTransitions: Record<string, string[]> = {
     ORDER_STATUS.partiallyReceived,
     ORDER_STATUS.cancelled,
   ],
-  [ORDER_STATUS.partiallyReceived]: [ORDER_STATUS.received, ORDER_STATUS.cancelled],
+  [ORDER_STATUS.partiallyReceived]: [
+    ORDER_STATUS.received,
+    ORDER_STATUS.cancelled,
+  ],
   [ORDER_STATUS.received]: [], // Terminal state
-  [ORDER_STATUS.rejected]: [
-    ORDER_STATUS.draft,
-    ORDER_STATUS.pendingApproval,
-  ], // USER can move to draft or re-submit
+  [ORDER_STATUS.rejected]: [ORDER_STATUS.draft, ORDER_STATUS.pendingApproval], // USER can move to draft or re-submit
   [ORDER_STATUS.cancelled]: [], // Terminal state
 };
 
@@ -63,14 +67,8 @@ const roleTransitions: Record<string, Record<string, string[]>> = {
   },
   [ORDER_STATUS.pendingApproval]: {
     [ROLES.user]: [], // USER cannot transition (locked)
-    [ROLES.manager]: [
-      ORDER_STATUS.approved,
-      ORDER_STATUS.rejected,
-    ], // MANAGER approves or rejects
-    [ROLES.admin]: [
-      ORDER_STATUS.approved,
-      ORDER_STATUS.rejected,
-    ], // ADMIN approves or rejects
+    [ROLES.manager]: [ORDER_STATUS.approved, ORDER_STATUS.rejected], // MANAGER approves or rejects
+    [ROLES.admin]: [ORDER_STATUS.approved, ORDER_STATUS.rejected], // ADMIN approves or rejects
   },
   [ORDER_STATUS.approved]: {
     [ROLES.user]: [], // USER cannot transition
@@ -79,8 +77,16 @@ const roleTransitions: Record<string, Record<string, string[]>> = {
   },
   [ORDER_STATUS.ordered]: {
     [ROLES.user]: [ORDER_STATUS.received, ORDER_STATUS.partiallyReceived], // USER can mark as received (fully or partially)
-    [ROLES.manager]: [ORDER_STATUS.received, ORDER_STATUS.partiallyReceived, ORDER_STATUS.cancelled], // MANAGER can receive (fully or partially) or cancel
-    [ROLES.admin]: [ORDER_STATUS.received, ORDER_STATUS.partiallyReceived, ORDER_STATUS.cancelled], // ADMIN can receive (fully or partially) or cancel
+    [ROLES.manager]: [
+      ORDER_STATUS.received,
+      ORDER_STATUS.partiallyReceived,
+      ORDER_STATUS.cancelled,
+    ], // MANAGER can receive (fully or partially) or cancel
+    [ROLES.admin]: [
+      ORDER_STATUS.received,
+      ORDER_STATUS.partiallyReceived,
+      ORDER_STATUS.cancelled,
+    ], // ADMIN can receive (fully or partially) or cancel
   },
   [ORDER_STATUS.partiallyReceived]: {
     [ROLES.user]: [ORDER_STATUS.received], // USER can complete receiving
@@ -93,10 +99,7 @@ const roleTransitions: Record<string, Record<string, string[]>> = {
     [ROLES.admin]: [], // Terminal
   },
   [ORDER_STATUS.rejected]: {
-    [ROLES.user]: [
-      ORDER_STATUS.draft,
-      ORDER_STATUS.pendingApproval,
-    ], // USER can move to draft or re-submit
+    [ROLES.user]: [ORDER_STATUS.draft, ORDER_STATUS.pendingApproval], // USER can move to draft or re-submit
     [ROLES.manager]: [], // MANAGER cannot transition rejected POs
     [ROLES.admin]: [], // ADMIN cannot transition rejected POs
   },
@@ -166,7 +169,10 @@ export function isTerminalState(status: string): boolean {
  * @param role - The user's role
  * @returns true if no modifications allowed for this role
  */
-export function isTerminalStateForRole(status: string, role: userRoles): boolean {
+export function isTerminalStateForRole(
+  status: string,
+  role: userRoles,
+): boolean {
   // RECEIVED and CANCELLED are always terminal
   if (status === ORDER_STATUS.received || status === ORDER_STATUS.cancelled) {
     return true;
@@ -192,7 +198,7 @@ export function getValidNextStatuses(currentStatus: string): string[] {
  */
 export function getValidNextStatusesForRole(
   currentStatus: string,
-  role: userRoles
+  role: userRoles,
 ): string[] {
   return roleTransitions[currentStatus]?.[role] || [];
 }
@@ -202,7 +208,7 @@ export function getValidNextStatusesForRole(
  */
 export function canTransitionStatus(
   role: userRoles,
-  currentStatus: string
+  currentStatus: string,
 ): boolean {
   const allowedTransitions = roleTransitions[currentStatus]?.[role] || [];
   return allowedTransitions.length > 0;

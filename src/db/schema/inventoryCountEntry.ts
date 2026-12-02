@@ -1,4 +1,12 @@
-import { boolean, index, pgTable, real, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  pgTable,
+  real,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { id, createdAt, updatedAt } from "../schemaHelpers.ts";
 import { InventoryCountSession } from "./inventoryCountSession.ts";
 import { Stock } from "./stock.ts";

@@ -2,7 +2,10 @@ import { z } from "zod";
 import { authedProcedure } from "../../trpc.ts";
 import { TRPCError } from "@trpc/server";
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
-import { InventoryCountSession, INVENTORY_COUNT_STATUS } from "../../../db/schema/inventoryCountSession.ts";
+import {
+  InventoryCountSession,
+  INVENTORY_COUNT_STATUS,
+} from "../../../db/schema/inventoryCountSession.ts";
 import { Stock } from "../../../db/schema/stock.ts";
 import { PurchaseOrder } from "../../../db/schema/purchaseOrder.ts";
 import { validateLocationAccess } from "../../../utils/locationFilter.ts";
@@ -13,11 +16,14 @@ export const getSuggestedPOs = authedProcedure
     z.object({
       session_id: z.string().uuid(),
       location_id: z.string().uuid(),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant context required" });
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Tenant context required",
+      });
     }
 
     validateLocationAccess(ctx.user!, ctx.userLocationId, input.location_id);
@@ -31,13 +37,17 @@ export const getSuggestedPOs = authedProcedure
     });
 
     if (!session) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "Count session not found" });
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Count session not found",
+      });
     }
 
     if (session.status !== INVENTORY_COUNT_STATUS.completed) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "Count session must be completed before generating PO suggestions",
+        message:
+          "Count session must be completed before generating PO suggestions",
       });
     }
 
@@ -65,7 +75,9 @@ export const getSuggestedPOs = authedProcedure
         purchaseOrderId: po.id,
         poNumber: po.po_number,
       }));
-    const alreadyOrderedSupplierIds = new Set(alreadyOrdered.map((a) => a.supplier_id));
+    const alreadyOrderedSupplierIds = new Set(
+      alreadyOrdered.map((a) => a.supplier_id),
+    );
 
     // Query low-stock items with par levels at this location
     const lowStockItems = await ctx.db.query.Stock.findMany({
@@ -78,7 +90,14 @@ export const getSuggestedPOs = authedProcedure
       ),
       with: {
         product: {
-          columns: { id: true, name: true, sku: true, supplier_id: true, defaultUnit: true, unit: true },
+          columns: {
+            id: true,
+            name: true,
+            sku: true,
+            supplier_id: true,
+            defaultUnit: true,
+            unit: true,
+          },
           with: {
             supplier: { columns: { id: true, name: true } },
             version: { columns: { costPrice: true, costPriceUnit: true } },
@@ -123,7 +142,10 @@ export const getSuggestedPOs = authedProcedure
     };
 
     const supplierMap = new Map<string, SupplierGroup>();
-    const skipped: Array<{ product_name: string; reason: "no_supplier" | "no_par_level" }> = [];
+    const skipped: Array<{
+      product_name: string;
+      reason: "no_supplier" | "no_par_level";
+    }> = [];
 
     for (const stock of lowStockItems) {
       if (!stock.product) continue;
@@ -139,7 +161,10 @@ export const getSuggestedPOs = authedProcedure
       if (rawOrderQty <= 0) continue;
 
       if (!stock.product.supplier_id || !stock.product.supplier) {
-        skipped.push({ product_name: stock.product.name, reason: "no_supplier" });
+        skipped.push({
+          product_name: stock.product.name,
+          reason: "no_supplier",
+        });
         continue;
       }
 
@@ -162,7 +187,7 @@ export const getSuggestedPOs = authedProcedure
         const roundedBase = Math.ceil(rawOrderQty);
 
         // First pass: find the largest unit that divides evenly into the rounded need
-        let bestUnit: typeof purchasableUnits[number] | null = null;
+        let bestUnit: (typeof purchasableUnits)[number] | null = null;
         for (let i = purchasableUnits.length - 1; i >= 0; i--) {
           const uc = purchasableUnits[i]!;
           if (roundedBase % uc.conversion_factor === 0) {
@@ -184,7 +209,9 @@ export const getSuggestedPOs = authedProcedure
         // No purchasable units defined — use display/default unit
         orderUnit = stock.display_unit ?? stock.product.defaultUnit ?? null;
         const fallbackConv = orderUnit
-          ? stock.product.unitConversions?.find((uc) => uc.unit_name === orderUnit)
+          ? stock.product.unitConversions?.find(
+              (uc) => uc.unit_name === orderUnit,
+            )
           : null;
         convFactor = fallbackConv?.conversion_factor ?? 1;
         orderQty = Math.ceil(rawOrderQty / convFactor);
@@ -197,9 +224,15 @@ export const getSuggestedPOs = authedProcedure
       const costPrice = stock.product.version?.costPrice ?? 0;
       const costPriceUnit = stock.product.version?.costPriceUnit ?? null;
       const conversions = stock.product.unitConversions ?? [];
-      const unitPrice = orderUnit && tryGetFactor(conversions, orderUnit) !== undefined
-        ? priceInUnit({ price: costPrice, fromUnit: costPriceUnit, toUnit: orderUnit, conversions })
-        : costPrice * convFactor;
+      const unitPrice =
+        orderUnit && tryGetFactor(conversions, orderUnit) !== undefined
+          ? priceInUnit({
+              price: costPrice,
+              fromUnit: costPriceUnit,
+              toUnit: orderUnit,
+              conversions,
+            })
+          : costPrice * convFactor;
 
       const supplierId = stock.product.supplier_id;
       if (!supplierMap.has(supplierId)) {
@@ -229,7 +262,10 @@ export const getSuggestedPOs = authedProcedure
     // Add items missing par level to skipped
     for (const stock of itemsMissingParLevel) {
       if (stock.product) {
-        skipped.push({ product_name: stock.product.name, reason: "no_par_level" });
+        skipped.push({
+          product_name: stock.product.name,
+          reason: "no_par_level",
+        });
       }
     }
 

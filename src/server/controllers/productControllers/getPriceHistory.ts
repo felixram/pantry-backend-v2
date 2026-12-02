@@ -17,7 +17,10 @@ export const getProductPriceHistory = adminProcedure
     // Validate product exists — tenant-scoped, otherwise any admin/manager
     // could pull another tenant's price history by product id alone.
     const product = await ctx.db.query.Product.findFirst({
-      where: and(eq(Product.id, input.product_id), eq(Product.tenant_id, ctx.tenantId!)),
+      where: and(
+        eq(Product.id, input.product_id),
+        eq(Product.tenant_id, ctx.tenantId!),
+      ),
     });
 
     if (!product) {

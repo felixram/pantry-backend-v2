@@ -11,8 +11,8 @@ import {
   createPurchaseOrderWithItems,
   unlockPurchaseOrder,
   lockPurchaseOrder,
-} from "../../controllers/purchase_orderController/index.ts"
-import { t } from "../../trpc.ts"
+} from "../../controllers/purchase_orderController/index.ts";
+import { t } from "../../trpc.ts";
 
 export const purchaseOrderRouter = t.router({
   getAll: getAllPuchaseOrders,
@@ -27,4 +27,4 @@ export const purchaseOrderRouter = t.router({
   createWithItems: createPurchaseOrderWithItems,
   unlock: unlockPurchaseOrder,
   lock: lockPurchaseOrder,
-})
+});

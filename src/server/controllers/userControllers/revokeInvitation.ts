@@ -1,20 +1,22 @@
-import z from "zod"
-import { clerkClient } from "@clerk/express"
-import { adminMutation } from "../../trpc.ts"
-import { TRPCError } from "@trpc/server"
-import { ROLES } from "../../../types/user.ts"
+import z from "zod";
+import { clerkClient } from "@clerk/express";
+import { adminMutation } from "../../trpc.ts";
+import { TRPCError } from "@trpc/server";
+import { ROLES } from "../../../types/user.ts";
 
 function invitationLocationId(publicMetadata: unknown): string | null {
-  const locationId = (publicMetadata as Record<string, unknown> | undefined)?.location_id
-  return typeof locationId === "string" ? locationId : null
+  const locationId = (publicMetadata as Record<string, unknown> | undefined)
+    ?.location_id;
+  return typeof locationId === "string" ? locationId : null;
 }
 
 // Clerk only carries a coarse admin/member role (see toClerkOrgRole in
 // types/user.ts) — the real ADMIN/MANAGER/USER role travels in
 // publicMetadata instead, same as location_id above.
 function invitationAppRole(publicMetadata: unknown): string | null {
-  const role = (publicMetadata as Record<string, unknown> | undefined)?.app_role
-  return typeof role === "string" ? role : null
+  const role = (publicMetadata as Record<string, unknown> | undefined)
+    ?.app_role;
+  return typeof role === "string" ? role : null;
 }
 
 /**
@@ -33,15 +35,16 @@ export const revokeInvitationProcedure = adminMutation
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "Tenant context required",
-      })
+      });
     }
 
     if (ctx.user!.role === ROLES.manager) {
-      const { data: invitations } = await clerkClient.organizations.getOrganizationInvitationList({
-        organizationId: ctx.clerkOrgId,
-        status: ["pending"],
-      })
-      const target = invitations.find((inv) => inv.id === input.id)
+      const { data: invitations } =
+        await clerkClient.organizations.getOrganizationInvitationList({
+          organizationId: ctx.clerkOrgId,
+          status: ["pending"],
+        });
+      const target = invitations.find((inv) => inv.id === input.id);
 
       if (
         !target ||
@@ -50,8 +53,9 @@ export const revokeInvitationProcedure = adminMutation
       ) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "You can only manage invitations for users at your own location",
-        })
+          message:
+            "You can only manage invitations for users at your own location",
+        });
       }
     }
 
@@ -59,7 +63,7 @@ export const revokeInvitationProcedure = adminMutation
       organizationId: ctx.clerkOrgId,
       invitationId: input.id,
       requestingUserId: ctx.clerkUserId,
-    })
+    });
 
-    return { status: "success", message: "Invitation revoked." }
-  })
+    return { status: "success", message: "Invitation revoked." };
+  });

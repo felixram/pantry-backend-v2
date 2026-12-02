@@ -14,7 +14,10 @@ export const getProductById = authedProcedure
   )
   .query(async ({ ctx, input }) => {
     const product = await ctx.db.query.Product.findFirst({
-      where: and(eq(Product.id, input.id), eq(Product.tenant_id, ctx.tenantId!)),
+      where: and(
+        eq(Product.id, input.id),
+        eq(Product.tenant_id, ctx.tenantId!),
+      ),
       with: {
         version: true,
         supplier: true,
@@ -37,10 +40,19 @@ export const getProductById = authedProcedure
     const calculatedPrices =
       version && conversions.length > 0
         ? {
-            cost: allUnitPrices(version.costPrice, version.costPriceUnit ?? null, conversions),
+            cost: allUnitPrices(
+              version.costPrice,
+              version.costPriceUnit ?? null,
+              conversions,
+            ),
             selling:
-              version.sellingPrice !== null && version.sellingPrice !== undefined
-                ? allUnitPrices(version.sellingPrice, version.sellingPriceUnit ?? null, conversions)
+              version.sellingPrice !== null &&
+              version.sellingPrice !== undefined
+                ? allUnitPrices(
+                    version.sellingPrice,
+                    version.sellingPriceUnit ?? null,
+                    conversions,
+                  )
                 : null,
             baseUnitName: findBaseUnit(conversions)?.unit_name ?? null,
           }

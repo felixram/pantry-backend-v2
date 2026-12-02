@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from "vitest";
 
 // Type definitions for test data
 interface StockItem {
@@ -52,10 +52,10 @@ interface SupplierStats {
   cancelled: number;
 }
 
-describe('unit | report controller logic', () => {
-  describe('low stock report', () => {
-    describe('shortage calculation', () => {
-      it('should calculate shortage correctly', () => {
+describe("unit | report controller logic", () => {
+  describe("low stock report", () => {
+    describe("shortage calculation", () => {
+      it("should calculate shortage correctly", () => {
         const qty = 5;
         const minimumStockLevel = 20;
         const shortage = minimumStockLevel - qty;
@@ -63,7 +63,7 @@ describe('unit | report controller logic', () => {
         expect(shortage).toBe(15);
       });
 
-      it('should return 0 shortage when stock equals minimum', () => {
+      it("should return 0 shortage when stock equals minimum", () => {
         const qty = 10;
         const minimumStockLevel = 10;
         const shortage = minimumStockLevel - qty;
@@ -71,7 +71,7 @@ describe('unit | report controller logic', () => {
         expect(shortage).toBe(0);
       });
 
-      it('should return negative shortage when overstocked', () => {
+      it("should return negative shortage when overstocked", () => {
         const qty = 30;
         const minimumStockLevel = 10;
         const shortage = minimumStockLevel - qty;
@@ -79,7 +79,7 @@ describe('unit | report controller logic', () => {
         expect(shortage).toBe(-20);
       });
 
-      it('should handle null minimumStockLevel', () => {
+      it("should handle null minimumStockLevel", () => {
         const qty = 5;
         const minimumStockLevel = null;
         const shortage = (minimumStockLevel || 0) - qty;
@@ -88,8 +88,8 @@ describe('unit | report controller logic', () => {
       });
     });
 
-    describe('sorting by shortage', () => {
-      it('should sort items by shortage descending (most critical first)', () => {
+    describe("sorting by shortage", () => {
+      it("should sort items by shortage descending (most critical first)", () => {
         const items: Required<StockItem>[] = [
           { qty: 5, minimumStockLevel: 10, shortage: 5 },
           { qty: 0, minimumStockLevel: 20, shortage: 20 },
@@ -104,8 +104,8 @@ describe('unit | report controller logic', () => {
       });
     });
 
-    describe('critical count', () => {
-      it('should count items with zero quantity as critical', () => {
+    describe("critical count", () => {
+      it("should count items with zero quantity as critical", () => {
         const items = [
           { qty: 0, minimumStockLevel: 10 },
           { qty: 5, minimumStockLevel: 20 },
@@ -118,7 +118,7 @@ describe('unit | report controller logic', () => {
         expect(criticalCount).toBe(2);
       });
 
-      it('should return 0 critical count when no items are out of stock', () => {
+      it("should return 0 critical count when no items are out of stock", () => {
         const items = [
           { qty: 5, minimumStockLevel: 10 },
           { qty: 10, minimumStockLevel: 20 },
@@ -130,38 +130,44 @@ describe('unit | report controller logic', () => {
       });
     });
 
-    describe('low stock detection', () => {
-      it('should identify stock at or below minimum as low stock', () => {
+    describe("low stock detection", () => {
+      it("should identify stock at or below minimum as low stock", () => {
         const stockAtMinimum = { qty: 10, minimumStockLevel: 10 };
         const stockBelowMinimum = { qty: 5, minimumStockLevel: 10 };
         const stockAboveMinimum = { qty: 15, minimumStockLevel: 10 };
 
-        expect(stockAtMinimum.qty <= stockAtMinimum.minimumStockLevel).toBe(true);
-        expect(stockBelowMinimum.qty <= stockBelowMinimum.minimumStockLevel).toBe(true);
-        expect(stockAboveMinimum.qty <= stockAboveMinimum.minimumStockLevel).toBe(false);
+        expect(stockAtMinimum.qty <= stockAtMinimum.minimumStockLevel).toBe(
+          true,
+        );
+        expect(
+          stockBelowMinimum.qty <= stockBelowMinimum.minimumStockLevel,
+        ).toBe(true);
+        expect(
+          stockAboveMinimum.qty <= stockAboveMinimum.minimumStockLevel,
+        ).toBe(false);
       });
     });
   });
 
-  describe('inventory valuation', () => {
-    describe('item value calculation', () => {
-      it('should calculate item value correctly', () => {
+  describe("inventory valuation", () => {
+    describe("item value calculation", () => {
+      it("should calculate item value correctly", () => {
         const qty = 100;
-        const costPrice = 25.50;
+        const costPrice = 25.5;
         const itemValue = qty * costPrice;
 
         expect(itemValue).toBe(2550);
       });
 
-      it('should handle zero quantity', () => {
+      it("should handle zero quantity", () => {
         const qty = 0;
-        const costPrice = 25.50;
+        const costPrice = 25.5;
         const itemValue = qty * costPrice;
 
         expect(itemValue).toBe(0);
       });
 
-      it('should handle zero cost price', () => {
+      it("should handle zero cost price", () => {
         const qty = 100;
         const costPrice = 0;
         const itemValue = qty * costPrice;
@@ -169,7 +175,7 @@ describe('unit | report controller logic', () => {
         expect(itemValue).toBe(0);
       });
 
-      it('should handle null cost price with default', () => {
+      it("should handle null cost price with default", () => {
         const qty = 100;
         const costPrice = null;
         const itemValue = qty * (costPrice || 0);
@@ -178,8 +184,8 @@ describe('unit | report controller logic', () => {
       });
     });
 
-    describe('total value calculation', () => {
-      it('should sum all item values correctly', () => {
+    describe("total value calculation", () => {
+      it("should sum all item values correctly", () => {
         const stocks = [
           { qty: 10, costPrice: 5 },
           { qty: 20, costPrice: 10 },
@@ -188,7 +194,7 @@ describe('unit | report controller logic', () => {
 
         const totalValue = stocks.reduce(
           (sum, stock) => sum + stock.qty * stock.costPrice,
-          0
+          0,
         );
 
         expect(totalValue).toBe(50 + 200 + 125);
@@ -196,14 +202,29 @@ describe('unit | report controller logic', () => {
       });
     });
 
-    describe('grouping by location', () => {
-      it('should group items by location', () => {
+    describe("grouping by location", () => {
+      it("should group items by location", () => {
         const byLocation: Record<string, LocationGroup> = {};
 
         const stocks: StockWithLocation[] = [
-          { locationId: 'loc1', locationName: 'Warehouse A', qty: 10, costPrice: 5 },
-          { locationId: 'loc1', locationName: 'Warehouse A', qty: 20, costPrice: 10 },
-          { locationId: 'loc2', locationName: 'Warehouse B', qty: 5, costPrice: 25 },
+          {
+            locationId: "loc1",
+            locationName: "Warehouse A",
+            qty: 10,
+            costPrice: 5,
+          },
+          {
+            locationId: "loc1",
+            locationName: "Warehouse A",
+            qty: 20,
+            costPrice: 10,
+          },
+          {
+            locationId: "loc2",
+            locationName: "Warehouse B",
+            qty: 5,
+            costPrice: 25,
+          },
         ];
 
         for (const stock of stocks) {
@@ -220,21 +241,36 @@ describe('unit | report controller logic', () => {
         }
 
         expect(Object.keys(byLocation)).toHaveLength(2);
-        expect(byLocation['loc1']!.item_count).toBe(2);
-        expect(byLocation['loc1']!.total_value).toBe(250);
-        expect(byLocation['loc2']!.item_count).toBe(1);
-        expect(byLocation['loc2']!.total_value).toBe(125);
+        expect(byLocation["loc1"]!.item_count).toBe(2);
+        expect(byLocation["loc1"]!.total_value).toBe(250);
+        expect(byLocation["loc2"]!.item_count).toBe(1);
+        expect(byLocation["loc2"]!.total_value).toBe(125);
       });
     });
 
-    describe('grouping by category', () => {
-      it('should group items by category', () => {
+    describe("grouping by category", () => {
+      it("should group items by category", () => {
         const byCategory: Record<string, CategoryGroup> = {};
 
         const stocks: StockWithCategory[] = [
-          { categoryId: 'cat1', categoryName: 'Electronics', qty: 10, costPrice: 100 },
-          { categoryId: 'cat1', categoryName: 'Electronics', qty: 5, costPrice: 200 },
-          { categoryId: 'cat2', categoryName: 'Furniture', qty: 2, costPrice: 500 },
+          {
+            categoryId: "cat1",
+            categoryName: "Electronics",
+            qty: 10,
+            costPrice: 100,
+          },
+          {
+            categoryId: "cat1",
+            categoryName: "Electronics",
+            qty: 5,
+            costPrice: 200,
+          },
+          {
+            categoryId: "cat2",
+            categoryName: "Furniture",
+            qty: 2,
+            costPrice: 500,
+          },
         ];
 
         for (const stock of stocks) {
@@ -251,42 +287,42 @@ describe('unit | report controller logic', () => {
         }
 
         expect(Object.keys(byCategory)).toHaveLength(2);
-        expect(byCategory['cat1']!.item_count).toBe(2);
-        expect(byCategory['cat1']!.total_value).toBe(2000);
-        expect(byCategory['cat2']!.item_count).toBe(1);
-        expect(byCategory['cat2']!.total_value).toBe(1000);
+        expect(byCategory["cat1"]!.item_count).toBe(2);
+        expect(byCategory["cat1"]!.total_value).toBe(2000);
+        expect(byCategory["cat2"]!.item_count).toBe(1);
+        expect(byCategory["cat2"]!.total_value).toBe(1000);
       });
 
-      it('should handle uncategorized items', () => {
+      it("should handle uncategorized items", () => {
         const byCategory: Record<string, CategoryGroup> = {};
 
         const categoryId: string | null = null;
-        const categoryKey = categoryId || 'unknown';
+        const categoryKey = categoryId || "unknown";
 
         if (!byCategory[categoryKey]) {
           byCategory[categoryKey] = {
-            category_name: 'Uncategorized',
+            category_name: "Uncategorized",
             item_count: 0,
             total_value: 0,
           };
         }
         byCategory[categoryKey]!.item_count++;
 
-        expect(byCategory['unknown']!.category_name).toBe('Uncategorized');
-        expect(byCategory['unknown']!.item_count).toBe(1);
+        expect(byCategory["unknown"]!.category_name).toBe("Uncategorized");
+        expect(byCategory["unknown"]!.item_count).toBe(1);
       });
     });
   });
 
-  describe('purchase order summary', () => {
-    describe('status grouping', () => {
-      it('should group orders by status', () => {
+  describe("purchase order summary", () => {
+    describe("status grouping", () => {
+      it("should group orders by status", () => {
         const orders: Order[] = [
-          { status: 'DRAFT' },
-          { status: 'PENDING_APPROVAL' },
-          { status: 'DRAFT' },
-          { status: 'APPROVED' },
-          { status: 'RECEIVED' },
+          { status: "DRAFT" },
+          { status: "PENDING_APPROVAL" },
+          { status: "DRAFT" },
+          { status: "APPROVED" },
+          { status: "RECEIVED" },
         ];
 
         const byStatus: Record<string, number> = {};
@@ -294,15 +330,15 @@ describe('unit | report controller logic', () => {
           byStatus[order.status] = (byStatus[order.status] || 0) + 1;
         }
 
-        expect(byStatus['DRAFT']).toBe(2);
-        expect(byStatus['PENDING_APPROVAL']).toBe(1);
-        expect(byStatus['APPROVED']).toBe(1);
-        expect(byStatus['RECEIVED']).toBe(1);
+        expect(byStatus["DRAFT"]).toBe(2);
+        expect(byStatus["PENDING_APPROVAL"]).toBe(1);
+        expect(byStatus["APPROVED"]).toBe(1);
+        expect(byStatus["RECEIVED"]).toBe(1);
       });
     });
 
-    describe('total value calculation', () => {
-      it('should calculate order total correctly', () => {
+    describe("total value calculation", () => {
+      it("should calculate order total correctly", () => {
         const items: OrderItem[] = [
           { qty: 10, unit_price: 5 },
           { qty: 5, unit_price: 20 },
@@ -311,7 +347,7 @@ describe('unit | report controller logic', () => {
 
         const total = items.reduce(
           (sum, item) => sum + item.qty * item.unit_price,
-          0
+          0,
         );
 
         expect(total).toBe(50 + 100 + 45);
@@ -320,9 +356,9 @@ describe('unit | report controller logic', () => {
     });
   });
 
-  describe('supplier performance', () => {
-    describe('completion rate calculation', () => {
-      it('should calculate completion rate correctly', () => {
+  describe("supplier performance", () => {
+    describe("completion rate calculation", () => {
+      it("should calculate completion rate correctly", () => {
         const totalOrders = 100;
         const receivedOrders = 85;
         const completionRate = (receivedOrders / totalOrders) * 100;
@@ -330,15 +366,16 @@ describe('unit | report controller logic', () => {
         expect(completionRate).toBe(85);
       });
 
-      it('should handle zero orders', () => {
+      it("should handle zero orders", () => {
         const totalOrders = 0;
         const receivedOrders = 0;
-        const completionRate = totalOrders > 0 ? (receivedOrders / totalOrders) * 100 : 0;
+        const completionRate =
+          totalOrders > 0 ? (receivedOrders / totalOrders) * 100 : 0;
 
         expect(completionRate).toBe(0);
       });
 
-      it('should return 100% when all orders received', () => {
+      it("should return 100% when all orders received", () => {
         const totalOrders = 50;
         const receivedOrders = 50;
         const completionRate = (receivedOrders / totalOrders) * 100;
@@ -347,13 +384,13 @@ describe('unit | report controller logic', () => {
       });
     });
 
-    describe('order count by status', () => {
-      it('should count orders by supplier and status', () => {
+    describe("order count by status", () => {
+      it("should count orders by supplier and status", () => {
         const orders: SupplierOrder[] = [
-          { supplierId: 'sup1', status: 'RECEIVED' },
-          { supplierId: 'sup1', status: 'RECEIVED' },
-          { supplierId: 'sup1', status: 'CANCELLED' },
-          { supplierId: 'sup2', status: 'RECEIVED' },
+          { supplierId: "sup1", status: "RECEIVED" },
+          { supplierId: "sup1", status: "RECEIVED" },
+          { supplierId: "sup1", status: "CANCELLED" },
+          { supplierId: "sup2", status: "RECEIVED" },
         ];
 
         const supplierStats: Record<string, SupplierStats> = {};
@@ -362,18 +399,18 @@ describe('unit | report controller logic', () => {
           if (!supplierStats[order.supplierId]) {
             supplierStats[order.supplierId] = { received: 0, cancelled: 0 };
           }
-          if (order.status === 'RECEIVED') {
+          if (order.status === "RECEIVED") {
             supplierStats[order.supplierId]!.received++;
           }
-          if (order.status === 'CANCELLED') {
+          if (order.status === "CANCELLED") {
             supplierStats[order.supplierId]!.cancelled++;
           }
         }
 
-        expect(supplierStats['sup1']!.received).toBe(2);
-        expect(supplierStats['sup1']!.cancelled).toBe(1);
-        expect(supplierStats['sup2']!.received).toBe(1);
-        expect(supplierStats['sup2']!.cancelled).toBe(0);
+        expect(supplierStats["sup1"]!.received).toBe(2);
+        expect(supplierStats["sup1"]!.cancelled).toBe(1);
+        expect(supplierStats["sup2"]!.received).toBe(1);
+        expect(supplierStats["sup2"]!.cancelled).toBe(0);
       });
     });
   });

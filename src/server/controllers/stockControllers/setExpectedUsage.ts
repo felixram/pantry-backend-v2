@@ -13,7 +13,7 @@ export const setExpectedUsage = adminMutation
       stock_id: z.string(),
       expectedUsage: z.number().nonnegative(),
       unit_name: z.string().optional(),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -24,7 +24,10 @@ export const setExpectedUsage = adminMutation
     }
 
     const stock = await ctx.db.query.Stock.findFirst({
-      where: and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId)),
+      where: and(
+        eq(Stock.id, input.stock_id),
+        eq(Stock.tenant_id, ctx.tenantId),
+      ),
     });
 
     if (!stock) {
@@ -37,15 +40,20 @@ export const setExpectedUsage = adminMutation
     if (stock.deletedAt) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "Cannot set expected usage on archived stock. Restore it first.",
+        message:
+          "Cannot set expected usage on archived stock. Restore it first.",
       });
     }
 
     // MANAGER can only set expected usage for stock in their location
-    if (ctx.user!.role === ROLES.manager && stock.location_id !== ctx.userLocationId) {
+    if (
+      ctx.user!.role === ROLES.manager &&
+      stock.location_id !== ctx.userLocationId
+    ) {
       throw new TRPCError({
         code: "FORBIDDEN",
-        message: "Managers can only set expected usage for stock in their location",
+        message:
+          "Managers can only set expected usage for stock in their location",
       });
     }
 
@@ -63,7 +71,9 @@ export const setExpectedUsage = adminMutation
     await ctx.db
       .update(Stock)
       .set({ expectedUsage: baseExpectedUsage })
-      .where(and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId)));
+      .where(
+        and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId)),
+      );
 
     return {
       message: "Expected usage updated successfully",

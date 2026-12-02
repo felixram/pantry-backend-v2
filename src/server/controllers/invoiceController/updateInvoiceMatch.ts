@@ -1,13 +1,13 @@
-import { eq, and } from "drizzle-orm"
-import { Invoice } from "../../../db/schema/invoice.ts"
-import { InvoiceItem } from "../../../db/schema/invoiceItem.ts"
-import { PurchaseOrder } from "../../../db/schema/purchaseOrder.ts"
-import { INVOICE_STATUS } from "../../../types/invoice.ts"
-import { calculateItemDiscrepancies } from "../../../services/invoice/poMatcher.ts"
-import type { InvoiceLineForMatching } from "../../../services/invoice/poMatcher.ts"
-import { adminMutation } from "../../trpc.ts"
-import { z } from "zod"
-import { TRPCError } from "@trpc/server"
+import { eq, and } from "drizzle-orm";
+import { Invoice } from "../../../db/schema/invoice.ts";
+import { InvoiceItem } from "../../../db/schema/invoiceItem.ts";
+import { PurchaseOrder } from "../../../db/schema/purchaseOrder.ts";
+import { INVOICE_STATUS } from "../../../types/invoice.ts";
+import { calculateItemDiscrepancies } from "../../../services/invoice/poMatcher.ts";
+import type { InvoiceLineForMatching } from "../../../services/invoice/poMatcher.ts";
+import { adminMutation } from "../../trpc.ts";
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 
 export const updateInvoiceMatchProcedure = adminMutation
   .input(
@@ -15,26 +15,26 @@ export const updateInvoiceMatchProcedure = adminMutation
       invoiceId: z.string().uuid(),
       supplierId: z.string().uuid().nullable().optional(),
       purchaseOrderId: z.string().uuid().nullable().optional(),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "Tenant context required",
-      })
+      });
     }
 
     const invoice = await ctx.db.query.Invoice.findFirst({
       where: eq(Invoice.id, input.invoiceId),
       with: { items: true },
-    })
+    });
 
     if (!invoice || invoice.tenant_id !== ctx.tenantId) {
       throw new TRPCError({
         code: "NOT_FOUND",
         message: "Invoice not found",
-      })
+      });
     }
 
     if (
@@ -44,35 +44,40 @@ export const updateInvoiceMatchProcedure = adminMutation
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: "Cannot modify a finalized invoice",
-      })
+      });
     }
 
-    const updateData: Record<string, unknown> = {}
+    const updateData: Record<string, unknown> = {};
 
     if (input.supplierId !== undefined) {
-      updateData.matched_supplier_id = input.supplierId
+      updateData.matched_supplier_id = input.supplierId;
     }
 
     if (input.purchaseOrderId !== undefined) {
-      updateData.matched_purchase_order_id = input.purchaseOrderId
+      updateData.matched_purchase_order_id = input.purchaseOrderId;
     }
 
     if (Object.keys(updateData).length === 0) {
-      return { message: "No changes" }
+      return { message: "No changes" };
     }
 
     await ctx.db
       .update(Invoice)
       .set(updateData)
-      .where(eq(Invoice.id, input.invoiceId))
+      .where(eq(Invoice.id, input.invoiceId));
 
     // When PO is changed, re-match invoice items to PO items and recalculate discrepancies
     if (input.purchaseOrderId !== undefined) {
-      await rematchItemsToPO(ctx.db, invoice.items, input.purchaseOrderId, ctx.tenantId!)
+      await rematchItemsToPO(
+        ctx.db,
+        invoice.items,
+        input.purchaseOrderId,
+        ctx.tenantId!,
+      );
     }
 
-    return { message: "Invoice match updated" }
-  })
+    return { message: "Invoice match updated" };
+  });
 
 /**
  * Re-match invoice items to PO items and recalculate discrepancies.
@@ -82,7 +87,7 @@ async function rematchItemsToPO(
   db: any,
   items: any[],
   purchaseOrderId: string | null,
-  tenantId: string
+  tenantId: string,
 ) {
   // PO cleared — remove all PO item matches and discrepancies
   if (!purchaseOrderId) {
@@ -96,18 +101,21 @@ async function rematchItemsToPO(
           qty_discrepancy_amount: null,
           price_discrepancy_amount: null,
         })
-        .where(eq(InvoiceItem.id, item.id))
+        .where(eq(InvoiceItem.id, item.id));
     }
-    return
+    return;
   }
 
   // Load PO items (scoped by tenant via the invoice's tenant_id)
   const po = await db.query.PurchaseOrder.findFirst({
-    where: and(eq(PurchaseOrder.id, purchaseOrderId), eq(PurchaseOrder.tenant_id, tenantId)),
+    where: and(
+      eq(PurchaseOrder.id, purchaseOrderId),
+      eq(PurchaseOrder.tenant_id, tenantId),
+    ),
     with: { purchaseOrderItems: true },
-  })
+  });
 
-  if (!po) return
+  if (!po) return;
 
   const poItems = po.purchaseOrderItems.map((item: any) => ({
     poItemId: item.id,
@@ -115,7 +123,7 @@ async function rematchItemsToPO(
     qty: item.qty,
     unitPrice: item.unit_price,
     received_qty: item.received_qty,
-  }))
+  }));
 
   // Normalize DB invoice items into the shared format
   const linesForMatching: InvoiceLineForMatching[] = items.map((item: any) => ({
@@ -124,13 +132,13 @@ async function rematchItemsToPO(
     unitPrice: item.confirmed_unit_price ?? item.extracted_unit_price ?? 0,
     discountPercent: item.extracted_discount_percent ?? 0,
     isOOS: item.is_out_of_stock ?? false,
-  }))
+  }));
 
-  const discrepancies = calculateItemDiscrepancies(linesForMatching, poItems)
+  const discrepancies = calculateItemDiscrepancies(linesForMatching, poItems);
 
   // Persist results
   for (let i = 0; i < items.length; i++) {
-    const d = discrepancies[i]!
+    const d = discrepancies[i]!;
     await db
       .update(InvoiceItem)
       .set({
@@ -140,6 +148,6 @@ async function rematchItemsToPO(
         qty_discrepancy_amount: d.qtyDiscrepancyAmount,
         price_discrepancy_amount: d.priceDiscrepancyAmount,
       })
-      .where(eq(InvoiceItem.id, items[i]!.id))
+      .where(eq(InvoiceItem.id, items[i]!.id));
   }
 }

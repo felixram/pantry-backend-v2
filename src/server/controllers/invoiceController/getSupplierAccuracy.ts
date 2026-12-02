@@ -1,29 +1,29 @@
-import { eq, and } from "drizzle-orm"
-import { SupplierInvoiceProfile } from "../../../db/schema/supplierInvoiceProfile.ts"
-import { adminProcedure } from "../../trpc.ts"
-import { z } from "zod"
-import { TRPCError } from "@trpc/server"
+import { eq, and } from "drizzle-orm";
+import { SupplierInvoiceProfile } from "../../../db/schema/supplierInvoiceProfile.ts";
+import { adminProcedure } from "../../trpc.ts";
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 
 export const getSupplierAccuracyProcedure = adminProcedure
   .input(
     z.object({
       supplierId: z.string().uuid(),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "Tenant context required",
-      })
+      });
     }
 
     const profile = await ctx.db.query.SupplierInvoiceProfile.findFirst({
       where: and(
         eq(SupplierInvoiceProfile.tenant_id, ctx.tenantId),
-        eq(SupplierInvoiceProfile.supplier_id, input.supplierId)
+        eq(SupplierInvoiceProfile.supplier_id, input.supplierId),
       ),
-    })
+    });
 
     if (!profile) {
       return {
@@ -38,7 +38,7 @@ export const getSupplierAccuracyProcedure = adminProcedure
         hasDiscountColumn: null,
         defaultTaxBehavior: null,
         lastRebuiltAt: null,
-      }
+      };
     }
 
     return {
@@ -53,5 +53,5 @@ export const getSupplierAccuracyProcedure = adminProcedure
       hasDiscountColumn: profile.has_discount_column,
       defaultTaxBehavior: profile.default_tax_behavior,
       lastRebuiltAt: profile.last_rebuilt_at,
-    }
-  })
+    };
+  });

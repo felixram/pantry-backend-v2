@@ -49,10 +49,9 @@ async function migrate() {
     }
 
     // Check if conversions already exist for this product
-    const existingConversions =
-      await db.query.ProductUnitConversion.findMany({
-        where: eq(ProductUnitConversion.product_id, product.id),
-      });
+    const existingConversions = await db.query.ProductUnitConversion.findMany({
+      where: eq(ProductUnitConversion.product_id, product.id),
+    });
 
     if (existingConversions.length > 0) {
       skipped++;
@@ -78,12 +77,12 @@ async function migrate() {
 
     created += product.unit.length;
     console.log(
-      `  Product "${product.name}" (${product.id}): created ${product.unit.length} conversion entries, base unit: "${baseUnitName}"`
+      `  Product "${product.name}" (${product.id}): created ${product.unit.length} conversion entries, base unit: "${baseUnitName}"`,
     );
   }
 
   console.log(
-    `\nMigration complete: ${created} conversion entries created, ${skipped} products skipped`
+    `\nMigration complete: ${created} conversion entries created, ${skipped} products skipped`,
   );
 
   await client.end();

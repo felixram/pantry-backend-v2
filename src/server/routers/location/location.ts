@@ -7,9 +7,9 @@ import {
   restoreLocationProcedure,
   getDeletedLocationsProcedure,
   getLocationAuditLogProcedure,
-} from "../../controllers/locationControllers/index.ts"
+} from "../../controllers/locationControllers/index.ts";
 
-import { t } from "../../trpc.ts"
+import { t } from "../../trpc.ts";
 
 export const locationRouter = t.router({
   create: createLocationProcedure,
@@ -20,4 +20,4 @@ export const locationRouter = t.router({
   restore: restoreLocationProcedure,
   getDeleted: getDeletedLocationsProcedure,
   getAuditLog: getLocationAuditLogProcedure,
-})
+});

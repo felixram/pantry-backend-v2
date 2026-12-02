@@ -1,13 +1,25 @@
-import { boolean, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core"
-import { createdAt, deletedAt, id, updatedAt } from "../schemaHelpers.ts"
-import { relations } from "drizzle-orm"
-import { Tenant } from "./tenant.ts"
-import { Supplier } from "./supplier.ts"
-import { PurchaseOrder } from "./purchaseOrder.ts"
-import { User } from "./users.ts"
-import { Location } from "./location.ts"
-import { InvoiceItem } from "./invoiceItem.ts"
-import { INVOICE_STATUS } from "../../types/invoice.ts"
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+import { createdAt, deletedAt, id, updatedAt } from "../schemaHelpers.ts";
+import { relations } from "drizzle-orm";
+import { Tenant } from "./tenant.ts";
+import { Supplier } from "./supplier.ts";
+import { PurchaseOrder } from "./purchaseOrder.ts";
+import { User } from "./users.ts";
+import { Location } from "./location.ts";
+import { InvoiceItem } from "./invoiceItem.ts";
+import { INVOICE_STATUS } from "../../types/invoice.ts";
 
 export const Invoice = pgTable(
   "invoice",
@@ -38,8 +50,12 @@ export const Invoice = pgTable(
     currency: varchar("currency", { length: 3 }),
     extracted_data: jsonb("extracted_data"),
     extraction_confidence: real("extraction_confidence"),
-    matched_supplier_id: uuid("matched_supplier_id").references(() => Supplier.id),
-    matched_purchase_order_id: uuid("matched_purchase_order_id").references(() => PurchaseOrder.id),
+    matched_supplier_id: uuid("matched_supplier_id").references(
+      () => Supplier.id,
+    ),
+    matched_purchase_order_id: uuid("matched_purchase_order_id").references(
+      () => PurchaseOrder.id,
+    ),
     status: varchar("status", { length: 30 })
       .notNull()
       .default(INVOICE_STATUS.pending),
@@ -76,11 +92,14 @@ export const Invoice = pgTable(
     // carry all three, so a re-delivered webhook can't duplicate an
     // attachment. Replaces the old (tenant_id, resend_email_id) unique
     // index, which rejected the 2nd+ attachment of a multi-invoice email.
-    uniqueIndex("invoice_tenant_email_attachment_unique")
-      .on(t.tenant_id, t.resend_email_id, t.resend_attachment_id),
+    uniqueIndex("invoice_tenant_email_attachment_unique").on(
+      t.tenant_id,
+      t.resend_email_id,
+      t.resend_attachment_id,
+    ),
     index().on(t.deletedAt),
-  ]
-)
+  ],
+);
 
 export const InvoiceRelations = relations(Invoice, ({ one, many }) => ({
   tenant: one(Tenant, {
@@ -104,4 +123,4 @@ export const InvoiceRelations = relations(Invoice, ({ one, many }) => ({
     references: [User.id],
   }),
   items: many(InvoiceItem),
-}))
+}));

@@ -4,7 +4,18 @@ import { Stock } from "../../../db/schema/stock.ts";
 import { Product } from "../../../db/schema/product.ts";
 import { Location } from "../../../db/schema/location.ts";
 import { ProductUnitConversion } from "../../../db/schema/productUnitConversion.ts";
-import { eq, and, lte, sql, ilike, isNull, isNotNull, or, desc, inArray } from "drizzle-orm";
+import {
+  eq,
+  and,
+  lte,
+  sql,
+  ilike,
+  isNull,
+  isNotNull,
+  or,
+  desc,
+  inArray,
+} from "drizzle-orm";
 import { getLocationFilter } from "../../../utils/locationFilter.ts";
 import { TRPCError } from "@trpc/server";
 import { computeStockStatus } from "../../../utils/stockStatus.ts";
@@ -40,7 +51,7 @@ export const getAllStock = authedProcedure
     const locationFilter = getLocationFilter(
       ctx.user!,
       ctx.userLocationId,
-      input.location_id
+      input.location_id,
     );
 
     // Build where conditions - always filter by tenant
@@ -88,7 +99,7 @@ export const getAllStock = authedProcedure
             ilike(Product.name, `%${input.search}%`),
             ilike(Product.sku, `%${input.search}%`),
             ilike(Location.name, `%${input.search}%`),
-          )!
+          )!,
         );
       }
 
@@ -181,37 +192,44 @@ export const getAllStock = authedProcedure
             is_base_unit: ProductUnitConversion.is_base_unit,
           })
           .from(ProductUnitConversion)
-          .where(
-            inArray(ProductUnitConversion.product_id, productIds),
-          );
+          .where(inArray(ProductUnitConversion.product_id, productIds));
         for (const uc of unitConversions) {
           if (uc.is_base_unit) {
             baseUnitMap.set(uc.product_id, uc.unit_name);
           }
-          conversionMap.set(`${uc.product_id}:${uc.unit_name}`, uc.conversion_factor);
+          conversionMap.set(
+            `${uc.product_id}:${uc.unit_name}`,
+            uc.conversion_factor,
+          );
         }
       }
 
       return {
-        stocks: results.map(({ totalCount, productName, productSku, locationName, ...rest }) => {
-          // Resolve display unit conversion factor
-          const displayUnit = rest.display_unit;
-          const displayFactor = displayUnit
-            ? conversionMap.get(`${rest.productId}:${displayUnit}`) ?? null
-            : null;
+        stocks: results.map(
+          ({ totalCount, productName, productSku, locationName, ...rest }) => {
+            // Resolve display unit conversion factor
+            const displayUnit = rest.display_unit;
+            const displayFactor = displayUnit
+              ? (conversionMap.get(`${rest.productId}:${displayUnit}`) ?? null)
+              : null;
 
-          return {
-            ...rest,
-            displayConversionFactor: displayFactor,
-            product: productName ? {
-              id: rest.productId ?? "",
-              name: productName,
-              sku: productSku,
-              baseUnitName: baseUnitMap.get(rest.productId ?? "") ?? null,
-            } : null,
-            location: locationName ? { id: rest.location_id ?? "", name: locationName } : null,
-          };
-        }),
+            return {
+              ...rest,
+              displayConversionFactor: displayFactor,
+              product: productName
+                ? {
+                    id: rest.productId ?? "",
+                    name: productName,
+                    sku: productSku,
+                    baseUnitName: baseUnitMap.get(rest.productId ?? "") ?? null,
+                  }
+                : null,
+              location: locationName
+                ? { id: rest.location_id ?? "", name: locationName }
+                : null,
+            };
+          },
+        ),
         pagination: {
           total,
           limit: input.limit,
@@ -251,7 +269,9 @@ export const getAllStock = authedProcedure
 
     // Apply supplier filter (full mode runs in JS to keep parity with search)
     if (input.supplier_id === "none") {
-      filteredStocks = filteredStocks.filter((stock) => !stock.product?.supplier_id);
+      filteredStocks = filteredStocks.filter(
+        (stock) => !stock.product?.supplier_id,
+      );
     } else if (input.supplier_id) {
       filteredStocks = filteredStocks.filter(
         (stock) => stock.product?.supplier_id === input.supplier_id,
@@ -262,9 +282,15 @@ export const getAllStock = authedProcedure
     if (input.search) {
       const searchLower = input.search.toLowerCase();
       filteredStocks = filteredStocks.filter((stock) => {
-        const productNameMatch = stock.product?.name.toLowerCase().includes(searchLower);
-        const productSkuMatch = stock.product?.sku?.toLowerCase().includes(searchLower);
-        const locationNameMatch = stock.location?.name.toLowerCase().includes(searchLower);
+        const productNameMatch = stock.product?.name
+          .toLowerCase()
+          .includes(searchLower);
+        const productSkuMatch = stock.product?.sku
+          ?.toLowerCase()
+          .includes(searchLower);
+        const locationNameMatch = stock.location?.name
+          .toLowerCase()
+          .includes(searchLower);
         return productNameMatch || productSkuMatch || locationNameMatch;
       });
     }
@@ -283,7 +309,7 @@ export const getAllStock = authedProcedure
     // Apply pagination after filtering and status calculation
     const paginatedStocks = statusFilteredStocks.slice(
       input.offset,
-      input.offset + input.limit
+      input.offset + input.limit,
     );
 
     const totalCount = statusFilteredStocks.length;
@@ -293,7 +319,9 @@ export const getAllStock = authedProcedure
     // Compute status counts from the full unfiltered set (before status/search filters)
     const fullTotal = stocksWithStatus.length;
     const fullLow = stocksWithStatus.filter((s) => s.status === "LOW").length;
-    const fullOutOfStock = stocksWithStatus.filter((s) => s.status === "OUT_OF_STOCK").length;
+    const fullOutOfStock = stocksWithStatus.filter(
+      (s) => s.status === "OUT_OF_STOCK",
+    ).length;
 
     return {
       stocks: paginatedStocks,

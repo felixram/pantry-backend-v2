@@ -2,7 +2,10 @@ import { z } from "zod";
 import { authedMutation } from "../../trpc.ts";
 import { TRPCError } from "@trpc/server";
 import { and, eq, sql } from "drizzle-orm";
-import { InventoryCountSession, INVENTORY_COUNT_STATUS } from "../../../db/schema/inventoryCountSession.ts";
+import {
+  InventoryCountSession,
+  INVENTORY_COUNT_STATUS,
+} from "../../../db/schema/inventoryCountSession.ts";
 import { InventoryCountEntry } from "../../../db/schema/inventoryCountEntry.ts";
 import { hasElevatedRole } from "../../../types/user.ts";
 import { applyCountToStock } from "./helpers/applyCountToStock.ts";
@@ -11,7 +14,10 @@ export const completeSession = authedMutation
   .input(z.object({ session_id: z.string().uuid() }))
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant context required" });
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Tenant context required",
+      });
     }
 
     return await ctx.db.transaction(async (tx) => {
@@ -24,7 +30,10 @@ export const completeSession = authedMutation
       });
 
       if (!session) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Count session not found" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Count session not found",
+        });
       }
 
       if (ctx.userLocationId && session.location_id !== ctx.userLocationId) {
@@ -66,13 +75,14 @@ export const completeSession = authedMutation
       // entirely and apply stock directly, the same effect approveCount.ts
       // produces for a regular USER's submission once reviewed.
       if (hasElevatedRole(ctx.user!.role)) {
-        const { adjustedItems, skippedItems, hasLowStockItems } = await applyCountToStock(tx, {
-          sessionId: input.session_id,
-          locationId: session.location_id!,
-          weekIdentifier: session.week_identifier,
-          userId: ctx.user!.id,
-          tenantId: ctx.tenantId!,
-        });
+        const { adjustedItems, skippedItems, hasLowStockItems } =
+          await applyCountToStock(tx, {
+            sessionId: input.session_id,
+            locationId: session.location_id!,
+            weekIdentifier: session.week_identifier,
+            userId: ctx.user!.id,
+            tenantId: ctx.tenantId!,
+          });
 
         await tx
           .update(InventoryCountSession)

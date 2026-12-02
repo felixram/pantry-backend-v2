@@ -1,17 +1,17 @@
 interface InvitationTemplateParams {
-  userName: string
-  inviteUrl: string
-  organizationName: string
-  expiresAt: Date
+  userName: string;
+  inviteUrl: string;
+  organizationName: string;
+  expiresAt: Date;
 }
 
 export function getInvitationEmailHtml(
-  params: InvitationTemplateParams
+  params: InvitationTemplateParams,
 ): string {
-  const { userName, inviteUrl, organizationName, expiresAt } = params
+  const { userName, inviteUrl, organizationName, expiresAt } = params;
   const expiryHours = Math.round(
-    (expiresAt.getTime() - Date.now()) / (1000 * 60 * 60)
-  )
+    (expiresAt.getTime() - Date.now()) / (1000 * 60 * 60),
+  );
 
   return `
 <!DOCTYPE html>
@@ -88,16 +88,16 @@ export function getInvitationEmailHtml(
   </table>
 </body>
 </html>
-  `.trim()
+  `.trim();
 }
 
 export function getInvitationEmailText(
-  params: InvitationTemplateParams
+  params: InvitationTemplateParams,
 ): string {
-  const { userName, inviteUrl, organizationName, expiresAt } = params
+  const { userName, inviteUrl, organizationName, expiresAt } = params;
   const expiryHours = Math.round(
-    (expiresAt.getTime() - Date.now()) / (1000 * 60 * 60)
-  )
+    (expiresAt.getTime() - Date.now()) / (1000 * 60 * 60),
+  );
 
   return `
 You're Invited to Vantory!
@@ -115,5 +115,5 @@ If you didn't expect this invitation, you can safely ignore this email.
 
 --
 Vantory - Inventory Management Made Simple
-  `.trim()
+  `.trim();
 }

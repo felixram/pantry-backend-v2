@@ -1,10 +1,10 @@
-import { ilike, or, sql, and, isNull, eq } from "drizzle-orm"
-import { User } from "../../../db/schema/users.ts"
-import { Location } from "../../../db/schema/location.ts"
-import { authedProcedure } from "../../trpc.ts"
-import { z } from "zod"
-import { TRPCError } from "@trpc/server"
-import { ROLES, STATUS } from "../../../types/user.ts"
+import { ilike, or, sql, and, isNull, eq } from "drizzle-orm";
+import { User } from "../../../db/schema/users.ts";
+import { Location } from "../../../db/schema/location.ts";
+import { authedProcedure } from "../../trpc.ts";
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import { ROLES, STATUS } from "../../../types/user.ts";
 
 export const getAllUsersProcedure = authedProcedure
   .input(
@@ -16,14 +16,14 @@ export const getAllUsersProcedure = authedProcedure
       includeDeleted: z.boolean().default(false).optional(),
       limit: z.number().optional().default(20),
       offset: z.number().optional().default(0),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "Tenant context required",
-      })
+      });
     }
 
     // MANAGER and USER can only see users at their own location; ADMIN can
@@ -31,7 +31,7 @@ export const getAllUsersProcedure = authedProcedure
     const effectiveLocationId =
       ctx.user!.role === ROLES.manager || ctx.user!.role === ROLES.user
         ? ctx.userLocationId
-        : input.location_id
+        : input.location_id;
 
     // Handle location filter - special case for "unassigned"
     const locationFilter =
@@ -39,7 +39,7 @@ export const getAllUsersProcedure = authedProcedure
         ? isNull(User.location_id)
         : effectiveLocationId
           ? eq(User.location_id, effectiveLocationId)
-          : sql`TRUE`
+          : sql`TRUE`;
 
     const results = await ctx.db
       .select({
@@ -65,21 +65,24 @@ export const getAllUsersProcedure = authedProcedure
             ? or(
                 ilike(User.name, `%${input.search}%`),
                 ilike(User.last_name, `%${input.search}%`),
-                ilike(User.email, `%${input.search}%`)
+                ilike(User.email, `%${input.search}%`),
               )
             : sql`TRUE`,
           input.role ? eq(User.role, input.role) : sql`TRUE`,
           input.status ? eq(User.status, input.status) : sql`TRUE`,
           locationFilter,
-          input.includeDeleted ? sql`TRUE` : isNull(User.deletedAt)
-        )
+          input.includeDeleted ? sql`TRUE` : isNull(User.deletedAt),
+        ),
       )
       // Inactive accounts always sort last, regardless of the current
       // search/role/location filters — active-first is the default reading
       // order for a team list, inactive is reference material.
-      .orderBy(sql`CASE WHEN ${User.status} = ${STATUS.inactive} THEN 1 ELSE 0 END`, User.name)
+      .orderBy(
+        sql`CASE WHEN ${User.status} = ${STATUS.inactive} THEN 1 ELSE 0 END`,
+        User.name,
+      )
       .limit(input.limit)
-      .offset(input.offset)
+      .offset(input.offset);
 
     return {
       results: results.map(({ totalCount, ...user }) => user),
@@ -90,5 +93,5 @@ export const getAllUsersProcedure = authedProcedure
         page: Math.floor(input.offset / input.limit) + 1,
         totalPages: Math.ceil((results[0]?.totalCount ?? 0) / input.limit),
       },
-    }
-  })
+    };
+  });

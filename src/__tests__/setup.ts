@@ -1,12 +1,12 @@
-import { beforeAll, afterAll, afterEach } from 'vitest';
-import { config } from 'dotenv';
+import { beforeAll, afterAll, afterEach } from "vitest";
+import { config } from "dotenv";
 
 // Load test environment variables
-config({ path: '.env.test' });
+config({ path: ".env.test" });
 
 // Global test setup
 beforeAll(async () => {
-  console.log('🔧 Test database setup complete');
+  console.log("🔧 Test database setup complete");
 });
 
 // Clean up after each test
@@ -17,5 +17,5 @@ afterEach(async () => {
 
 // Global test teardown
 afterAll(async () => {
-  console.log('✅ Test suite complete');
+  console.log("✅ Test suite complete");
 });

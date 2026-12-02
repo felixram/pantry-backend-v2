@@ -22,7 +22,10 @@ export interface CountReminderSchedule {
  * logic (the only DST-sensitive part of the whole feature) is unit-testable
  * without a database or an HTTP request.
  */
-export function doesScheduleMatchNow(schedule: CountReminderSchedule, now: Date): boolean {
+export function doesScheduleMatchNow(
+  schedule: CountReminderSchedule,
+  now: Date,
+): boolean {
   const tz = schedule.tz ?? "UTC";
 
   let parts: Record<string, string>;
@@ -44,7 +47,9 @@ export function doesScheduleMatchNow(schedule: CountReminderSchedule, now: Date)
     return false;
   }
 
-  const localDay = DAY_NAMES.indexOf((parts.weekday ?? "") as (typeof DAY_NAMES)[number]);
+  const localDay = DAY_NAMES.indexOf(
+    (parts.weekday ?? "") as (typeof DAY_NAMES)[number],
+  );
   const localHour = parseInt(parts.hour ?? "-1", 10);
   const [scheduledHour] = schedule.time.split(":").map(Number);
 

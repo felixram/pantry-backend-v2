@@ -34,7 +34,7 @@ export const getStockByProduct = authedProcedure
         eq(Stock.productId, input.product_id),
         eq(Stock.tenant_id, ctx.tenantId),
         locationFilter ? eq(Stock.location_id, locationFilter) : undefined,
-        isNull(Stock.deletedAt)
+        isNull(Stock.deletedAt),
       ),
       with: {
         location: true,

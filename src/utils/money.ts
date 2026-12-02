@@ -14,9 +14,9 @@
  * Returns 0 for non-finite inputs so totals don't silently propagate NaN.
  */
 function toCents(amount: number): number {
-  if (!Number.isFinite(amount)) return 0
-  const sign = amount < 0 ? -1 : 1
-  return sign * Math.round((Math.abs(amount) + Number.EPSILON) * 100)
+  if (!Number.isFinite(amount)) return 0;
+  const sign = amount < 0 ? -1 : 1;
+  return sign * Math.round((Math.abs(amount) + Number.EPSILON) * 100);
 }
 
 /**
@@ -31,7 +31,7 @@ function toCents(amount: number): number {
  * non-finite inputs.
  */
 export function roundToCent(amount: number): number {
-  return toCents(amount) / 100
+  return toCents(amount) / 100;
 }
 
 /**
@@ -42,10 +42,6 @@ export function roundToCent(amount: number): number {
  * Use a larger `toleranceCents` when comparing aggregates of many lines,
  * where rounding error can accumulate (e.g. 2-3 cents per ~50 lines).
  */
-export function moneyEquals(
-  a: number,
-  b: number,
-  toleranceCents = 1,
-): boolean {
-  return Math.abs(toCents(a) - toCents(b)) <= toleranceCents
+export function moneyEquals(a: number, b: number, toleranceCents = 1): boolean {
+  return Math.abs(toCents(a) - toCents(b)) <= toleranceCents;
 }

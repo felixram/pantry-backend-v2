@@ -1,10 +1,10 @@
-import { integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core"
-import { createdAt, id, updatedAt } from "../schemaHelpers.ts"
-import { relations } from "drizzle-orm"
-import { Tenant } from "./tenant.ts"
-import { Supplier } from "./supplier.ts"
-import { Product } from "./product.ts"
-import { InvoiceItem } from "./invoiceItem.ts"
+import { integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { createdAt, id, updatedAt } from "../schemaHelpers.ts";
+import { relations } from "drizzle-orm";
+import { Tenant } from "./tenant.ts";
+import { Supplier } from "./supplier.ts";
+import { Product } from "./product.ts";
+import { InvoiceItem } from "./invoiceItem.ts";
 
 export const ProductAlias = pgTable(
   "product_alias",
@@ -21,7 +21,7 @@ export const ProductAlias = pgTable(
       .notNull()
       .references(() => Product.id),
     source_invoice_item_id: uuid("source_invoice_item_id").references(
-      () => InvoiceItem.id
+      () => InvoiceItem.id,
     ),
     use_count: integer("use_count").notNull().default(1),
     createdAt,
@@ -31,10 +31,10 @@ export const ProductAlias = pgTable(
     uniqueIndex("product_alias_tenant_supplier_name_unique").on(
       t.tenant_id,
       t.supplier_id,
-      t.alias_name
+      t.alias_name,
     ),
-  ]
-)
+  ],
+);
 
 export const ProductAliasRelations = relations(ProductAlias, ({ one }) => ({
   tenant: one(Tenant, {
@@ -53,4 +53,4 @@ export const ProductAliasRelations = relations(ProductAlias, ({ one }) => ({
     fields: [ProductAlias.source_invoice_item_id],
     references: [InvoiceItem.id],
   }),
-}))
+}));

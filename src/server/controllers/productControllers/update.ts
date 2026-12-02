@@ -20,7 +20,7 @@ export const updateProductProcedure = authedMutation
             conversion_factor: z.number().positive(),
             is_base_unit: z.boolean(),
             is_purchasable: z.boolean().optional(),
-          })
+          }),
         )
         .optional(),
       costPrice: z.number().optional(),
@@ -33,7 +33,7 @@ export const updateProductProcedure = authedMutation
       category_id: z.uuid().nullable().optional(),
       tax_rate_id: z.uuid().nullable().optional(),
       is_tax_exempt: z.boolean().optional(),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -45,7 +45,10 @@ export const updateProductProcedure = authedMutation
 
     return await ctx.db.transaction(async (tx) => {
       const existingProduct = await tx.query.Product.findFirst({
-        where: and(eq(Product.id, input.productId), eq(Product.tenant_id, ctx.tenantId!)),
+        where: and(
+          eq(Product.id, input.productId),
+          eq(Product.tenant_id, ctx.tenantId!),
+        ),
       });
 
       if (!existingProduct)
@@ -58,13 +61,19 @@ export const updateProductProcedure = authedMutation
       const effectiveUnits = input.unit ?? existingProduct.unit ?? [];
 
       // Validate price units exist in the unit array
-      if (input.costPriceUnit && !effectiveUnits.includes(input.costPriceUnit)) {
+      if (
+        input.costPriceUnit &&
+        !effectiveUnits.includes(input.costPriceUnit)
+      ) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: `Cost price unit "${input.costPriceUnit}" must be one of the product's units`,
         });
       }
-      if (input.sellingPriceUnit && !effectiveUnits.includes(input.sellingPriceUnit)) {
+      if (
+        input.sellingPriceUnit &&
+        !effectiveUnits.includes(input.sellingPriceUnit)
+      ) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: `Selling price unit "${input.sellingPriceUnit}" must be one of the product's units`,
@@ -98,7 +107,12 @@ export const updateProductProcedure = authedMutation
         await tx
           .update(Product)
           .set(productUpdates)
-          .where(and(eq(Product.id, input.productId), eq(Product.tenant_id, ctx.tenantId!)));
+          .where(
+            and(
+              eq(Product.id, input.productId),
+              eq(Product.tenant_id, ctx.tenantId!),
+            ),
+          );
       }
 
       // Version (price/description) changes must land — and activeVersionId
@@ -111,7 +125,7 @@ export const updateProductProcedure = authedMutation
         .select()
         .from(ProductVersion)
         .where(
-          eq(ProductVersion.id, existingProduct.activeVersionId as string)
+          eq(ProductVersion.id, existingProduct.activeVersionId as string),
         );
 
       if (!latest)
@@ -129,11 +143,20 @@ export const updateProductProcedure = authedMutation
       };
 
       // Check if any version-related fields have changed
-      const priceChanged = input.costPrice !== undefined && input.costPrice !== latest.costPrice;
-      const sellingPriceChanged = input.sellingPrice !== undefined && input.sellingPrice !== latest.sellingPrice;
-      const descriptionChanged = input.description !== undefined && input.description !== latest.description;
-      const costPriceUnitChanged = input.costPriceUnit !== undefined && input.costPriceUnit !== latest.costPriceUnit;
-      const sellingPriceUnitChanged = input.sellingPriceUnit !== undefined && input.sellingPriceUnit !== latest.sellingPriceUnit;
+      const priceChanged =
+        input.costPrice !== undefined && input.costPrice !== latest.costPrice;
+      const sellingPriceChanged =
+        input.sellingPrice !== undefined &&
+        input.sellingPrice !== latest.sellingPrice;
+      const descriptionChanged =
+        input.description !== undefined &&
+        input.description !== latest.description;
+      const costPriceUnitChanged =
+        input.costPriceUnit !== undefined &&
+        input.costPriceUnit !== latest.costPriceUnit;
+      const sellingPriceUnitChanged =
+        input.sellingPriceUnit !== undefined &&
+        input.sellingPriceUnit !== latest.sellingPriceUnit;
 
       if (
         priceChanged ||
@@ -143,14 +166,16 @@ export const updateProductProcedure = authedMutation
         sellingPriceUnitChanged
       ) {
         newProductVersion.costPrice = input?.costPrice ?? latest.costPrice;
-        newProductVersion.costPriceUnit = input.costPriceUnit !== undefined
-          ? input.costPriceUnit
-          : latest.costPriceUnit;
+        newProductVersion.costPriceUnit =
+          input.costPriceUnit !== undefined
+            ? input.costPriceUnit
+            : latest.costPriceUnit;
         newProductVersion.sellingPrice =
           input?.sellingPrice ?? latest.sellingPrice;
-        newProductVersion.sellingPriceUnit = input.sellingPriceUnit !== undefined
-          ? input.sellingPriceUnit
-          : latest.sellingPriceUnit;
+        newProductVersion.sellingPriceUnit =
+          input.sellingPriceUnit !== undefined
+            ? input.sellingPriceUnit
+            : latest.sellingPriceUnit;
         newProductVersion.description =
           input?.description ?? latest.description;
         newProductVersion.versionNumber = nextVersion;
@@ -169,7 +194,12 @@ export const updateProductProcedure = authedMutation
           .set({
             activeVersionId: newVersion?.id,
           })
-          .where(and(eq(Product.id, input.productId), eq(Product.tenant_id, ctx.tenantId!)));
+          .where(
+            and(
+              eq(Product.id, input.productId),
+              eq(Product.tenant_id, ctx.tenantId!),
+            ),
+          );
       }
 
       // Sync unit conversion entries (+ Product.unit) when the unit array is
@@ -197,13 +227,16 @@ export const updateProductProcedure = authedMutation
           // Caller sent only unit names — reconstruct conversions by merging
           // with whatever's already in the DB: surviving units keep their
           // existing factor/base/purchasable, brand-new units get defaults.
-          const existingConversions = await tx.query.ProductUnitConversion.findMany({
-            where: and(
-              eq(ProductUnitConversion.product_id, input.productId),
-              eq(ProductUnitConversion.tenant_id, ctx.tenantId!),
-            ),
-          });
-          const existingByName = new Map(existingConversions.map((c) => [c.unit_name, c]));
+          const existingConversions =
+            await tx.query.ProductUnitConversion.findMany({
+              where: and(
+                eq(ProductUnitConversion.product_id, input.productId),
+                eq(ProductUnitConversion.tenant_id, ctx.tenantId!),
+              ),
+            });
+          const existingByName = new Map(
+            existingConversions.map((c) => [c.unit_name, c]),
+          );
 
           targetConversions = input.unit.map((unitName) => {
             const existing = existingByName.get(unitName);
@@ -214,7 +247,12 @@ export const updateProductProcedure = authedMutation
                   is_base_unit: existing.is_base_unit,
                   is_purchasable: existing.is_purchasable,
                 }
-              : { unit_name: unitName, conversion_factor: 1, is_base_unit: false, is_purchasable: true };
+              : {
+                  unit_name: unitName,
+                  conversion_factor: 1,
+                  is_base_unit: false,
+                  is_purchasable: true,
+                };
           });
         }
 

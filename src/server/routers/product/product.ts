@@ -10,9 +10,9 @@ import {
   getProductPriceHistory,
   getProductCostAnalysis,
   getProductPricingProcedure,
-} from "../../controllers/productControllers/index.ts"
+} from "../../controllers/productControllers/index.ts";
 
-import { t } from "../../trpc.ts"
+import { t } from "../../trpc.ts";
 
 export const productRouter = t.router({
   create: createProductProcedure,
@@ -26,4 +26,4 @@ export const productRouter = t.router({
   getPriceHistory: getProductPriceHistory,
   getCostAnalysis: getProductCostAnalysis,
   getPricing: getProductPricingProcedure,
-})
+});

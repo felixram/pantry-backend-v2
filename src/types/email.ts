@@ -8,9 +8,9 @@ export const EMAIL_TYPE = {
   invoice_received: "INVOICE_RECEIVED",
   invoice_acknowledgment: "INVOICE_ACKNOWLEDGMENT",
   invoice_bounce: "INVOICE_BOUNCE",
-} as const
+} as const;
 
-export type EmailType = (typeof EMAIL_TYPE)[keyof typeof EMAIL_TYPE]
+export type EmailType = (typeof EMAIL_TYPE)[keyof typeof EMAIL_TYPE];
 
 // Lower drains first. Someone is watching a spinner for a password reset or
 // an invite; a fan-out notification can wait a few seconds behind them.
@@ -21,4 +21,4 @@ export const EMAIL_PRIORITY: Record<EmailType, number> = {
   [EMAIL_TYPE.invoice_bounce]: 40,
   [EMAIL_TYPE.invoice_received]: 50,
   [EMAIL_TYPE.invoice_acknowledgment]: 50,
-}
+};

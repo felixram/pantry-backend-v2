@@ -1,16 +1,18 @@
-import { eq } from "drizzle-orm"
-import { db } from "../db/index.ts"
-import { Tenant } from "../db/schema/tenant.ts"
-import { Supplier } from "../db/schema/supplier.ts"
-import { normalizeCurrency } from "../types/currency.ts"
+import { eq } from "drizzle-orm";
+import { db } from "../db/index.ts";
+import { Tenant } from "../db/schema/tenant.ts";
+import { Supplier } from "../db/schema/supplier.ts";
+import { normalizeCurrency } from "../types/currency.ts";
 
 /** The tenant's configured default currency (ISO 4217), or "USD". */
-export async function getTenantDefaultCurrency(tenantId: string): Promise<string> {
+export async function getTenantDefaultCurrency(
+  tenantId: string,
+): Promise<string> {
   const row = await db.query.Tenant.findFirst({
     where: eq(Tenant.id, tenantId),
     columns: { default_currency: true },
-  })
-  return row?.default_currency || "USD"
+  });
+  return row?.default_currency || "USD";
 }
 
 /**
@@ -23,16 +25,16 @@ export async function resolveInvoiceCurrency(
   rawExtractedCurrency: string | null | undefined,
   supplierId: string | null | undefined,
 ): Promise<string> {
-  const fromDocument = normalizeCurrency(rawExtractedCurrency)
-  if (fromDocument) return fromDocument
+  const fromDocument = normalizeCurrency(rawExtractedCurrency);
+  if (fromDocument) return fromDocument;
 
   if (supplierId) {
     const supplier = await db.query.Supplier.findFirst({
       where: eq(Supplier.id, supplierId),
       columns: { currency: true },
-    })
-    if (supplier?.currency) return supplier.currency
+    });
+    if (supplier?.currency) return supplier.currency;
   }
 
-  return getTenantDefaultCurrency(tenantId)
+  return getTenantDefaultCurrency(tenantId);
 }

@@ -1,4 +1,15 @@
-import { and, eq, getTableColumns, ilike, isNull, isNotNull, or, sql, asc, desc } from "drizzle-orm";
+import {
+  and,
+  eq,
+  getTableColumns,
+  ilike,
+  isNull,
+  isNotNull,
+  or,
+  sql,
+  asc,
+  desc,
+} from "drizzle-orm";
 import { authedProcedure } from "../../trpc.ts";
 import { z } from "zod";
 import { Location } from "../../../db/schema/location.ts";
@@ -36,8 +47,14 @@ export const getAllLocationsProcedure = authedProcedure
 
     // MANAGER/USER only ever see their own location (a single row); ADMIN
     // sees every location tenant-wide.
-    const scopedLocationId = getLocationFilter(ctx.user, ctx.userLocationId, undefined);
-    const locationScope = scopedLocationId ? eq(Location.id, scopedLocationId) : sql`TRUE`;
+    const scopedLocationId = getLocationFilter(
+      ctx.user,
+      ctx.userLocationId,
+      undefined,
+    );
+    const locationScope = scopedLocationId
+      ? eq(Location.id, scopedLocationId)
+      : sql`TRUE`;
 
     // When sorting by status, automatically include inactive locations
     const shouldIncludeInactive = input.includeInactive || !!input.sortByStatus;
@@ -49,13 +66,13 @@ export const getAllLocationsProcedure = authedProcedure
     const filters = and(
       eq(Location.tenant_id, ctx.tenantId),
       input.includeDeleted
-        ? sql`TRUE`  // Deleted items can have any active status
+        ? sql`TRUE` // Deleted items can have any active status
         : shouldIncludeInactive
-          ? eq(Location.active, false)  // Show ONLY inactive items
-          : eq(Location.active, true),   // Show only active items
+          ? eq(Location.active, false) // Show ONLY inactive items
+          : eq(Location.active, true), // Show only active items
       input.includeDeleted
-        ? isNotNull(Location.deletedAt)  // Show ONLY deleted items
-        : isNull(Location.deletedAt),     // Show only non-deleted items
+        ? isNotNull(Location.deletedAt) // Show ONLY deleted items
+        : isNull(Location.deletedAt), // Show only non-deleted items
       searchFilters,
       locationScope,
     );
@@ -64,8 +81,8 @@ export const getAllLocationsProcedure = authedProcedure
     // asc = Active first (true before false), desc = Inactive first (false before true)
     const orderByClause = input.sortByStatus
       ? input.sortByStatus === "asc"
-        ? [desc(Location.active), desc(Location.id)]  // true (Active) first
-        : [asc(Location.active), desc(Location.id)]   // false (Inactive) first
+        ? [desc(Location.active), desc(Location.id)] // true (Active) first
+        : [asc(Location.active), desc(Location.id)] // false (Inactive) first
       : [desc(Location.id)];
 
     // When columns param is provided, return only requested fields (lightweight for dropdowns)
@@ -78,7 +95,7 @@ export const getAllLocationsProcedure = authedProcedure
       : {
           ...getTableColumns(Location),
           totalCount: sql<number>`COUNT(*) OVER()`.as("total_count"),
-        }
+        };
 
     const results = await ctx.db
       .select(selectFields)

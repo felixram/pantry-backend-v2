@@ -11,7 +11,7 @@ export const getStockMovementsByLocation = adminProcedure
     z.object({
       location_id: z.string(),
       limit: z.number().min(1).max(1000).default(100),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -22,7 +22,10 @@ export const getStockMovementsByLocation = adminProcedure
     }
 
     // MANAGER can only view movements for their location
-    if (ctx.user!.role === ROLES.manager && input.location_id !== ctx.userLocationId) {
+    if (
+      ctx.user!.role === ROLES.manager &&
+      input.location_id !== ctx.userLocationId
+    ) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "You can only view stock movements for your location",
@@ -31,7 +34,10 @@ export const getStockMovementsByLocation = adminProcedure
 
     // Validate location exists
     const location = await ctx.db.query.Location.findFirst({
-      where: and(eq(Location.id, input.location_id), eq(Location.tenant_id, ctx.tenantId)),
+      where: and(
+        eq(Location.id, input.location_id),
+        eq(Location.tenant_id, ctx.tenantId),
+      ),
     });
 
     if (!location) {
@@ -42,7 +48,10 @@ export const getStockMovementsByLocation = adminProcedure
     }
 
     const movements = await ctx.db.query.StockMovement.findMany({
-      where: and(eq(StockMovement.location_id, input.location_id), eq(StockMovement.tenant_id, ctx.tenantId)),
+      where: and(
+        eq(StockMovement.location_id, input.location_id),
+        eq(StockMovement.tenant_id, ctx.tenantId),
+      ),
       with: {
         user: true,
         products: true,

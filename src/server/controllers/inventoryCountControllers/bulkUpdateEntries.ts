@@ -2,7 +2,10 @@ import { z } from "zod";
 import { authedMutation } from "../../trpc.ts";
 import { TRPCError } from "@trpc/server";
 import { and, eq, inArray } from "drizzle-orm";
-import { InventoryCountSession, INVENTORY_COUNT_STATUS } from "../../../db/schema/inventoryCountSession.ts";
+import {
+  InventoryCountSession,
+  INVENTORY_COUNT_STATUS,
+} from "../../../db/schema/inventoryCountSession.ts";
 import { InventoryCountEntry } from "../../../db/schema/inventoryCountEntry.ts";
 import { resolveUnitFactor } from "../../../utils/loadUnitConversions.ts";
 
@@ -28,7 +31,10 @@ export const bulkUpdateEntries = authedMutation
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant context required" });
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Tenant context required",
+      });
     }
 
     return await ctx.db.transaction(async (tx) => {
@@ -41,7 +47,10 @@ export const bulkUpdateEntries = authedMutation
       });
 
       if (!session) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Count session not found" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Count session not found",
+        });
       }
 
       if (ctx.userLocationId && session.location_id !== ctx.userLocationId) {
@@ -62,7 +71,10 @@ export const bulkUpdateEntries = authedMutation
 
       // Verify all entry IDs belong to this session (prevents cross-session tampering)
       const existingEntries = await tx
-        .select({ id: InventoryCountEntry.id, product_id: InventoryCountEntry.product_id })
+        .select({
+          id: InventoryCountEntry.id,
+          product_id: InventoryCountEntry.product_id,
+        })
         .from(InventoryCountEntry)
         .where(
           and(
@@ -78,7 +90,9 @@ export const bulkUpdateEntries = authedMutation
         });
       }
 
-      const productIdByEntryId = new Map(existingEntries.map((e) => [e.id, e.product_id]));
+      const productIdByEntryId = new Map(
+        existingEntries.map((e) => [e.id, e.product_id]),
+      );
       const syncedAt = new Date();
 
       // Update each entry, snapshotting the conversion factor in effect for
@@ -86,7 +100,12 @@ export const bulkUpdateEntries = authedMutation
       // re-lookup (same pattern as PurchaseOrderItem.unit_conversion_factor).
       for (const update of input.updates) {
         const productId = productIdByEntryId.get(update.entry_id)!;
-        const { factor } = await resolveUnitFactor(tx, productId, ctx.tenantId!, update.unit);
+        const { factor } = await resolveUnitFactor(
+          tx,
+          productId,
+          ctx.tenantId!,
+          update.unit,
+        );
 
         await tx
           .update(InventoryCountEntry)
@@ -94,7 +113,9 @@ export const bulkUpdateEntries = authedMutation
             counted_qty: update.counted_qty,
             unit: update.unit ?? undefined,
             unit_conversion_factor: factor,
-            ...(update.is_partial !== undefined ? { is_partial: update.is_partial } : {}),
+            ...(update.is_partial !== undefined
+              ? { is_partial: update.is_partial }
+              : {}),
             last_synced_at: syncedAt,
           })
           .where(eq(InventoryCountEntry.id, update.entry_id));

@@ -10,7 +10,7 @@ export const getLocationById = authedProcedure
   .input(
     z.object({
       id: z.string(),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -21,9 +21,14 @@ export const getLocationById = authedProcedure
     }
 
     const location = await ctx.db.query.Location.findFirst({
-      where: and(eq(Location.id, input.id), eq(Location.tenant_id, ctx.tenantId)),
+      where: and(
+        eq(Location.id, input.id),
+        eq(Location.tenant_id, ctx.tenantId),
+      ),
       with: {
-        defaultPurchaseTaxRate: { columns: { id: true, name: true, rate: true } },
+        defaultPurchaseTaxRate: {
+          columns: { id: true, name: true, rate: true },
+        },
         defaultSalesTaxRate: { columns: { id: true, name: true, rate: true } },
       },
     });
@@ -42,13 +47,17 @@ export const getLocationById = authedProcedure
     const [stockCount] = await ctx.db
       .select({ count: count() })
       .from(Stock)
-      .where(and(eq(Stock.location_id, input.id), eq(Stock.tenant_id, ctx.tenantId)));
+      .where(
+        and(eq(Stock.location_id, input.id), eq(Stock.tenant_id, ctx.tenantId)),
+      );
 
     // Get total quantity
     const [totalQty] = await ctx.db
       .select({ total: sum(Stock.qty) })
       .from(Stock)
-      .where(and(eq(Stock.location_id, input.id), eq(Stock.tenant_id, ctx.tenantId)));
+      .where(
+        and(eq(Stock.location_id, input.id), eq(Stock.tenant_id, ctx.tenantId)),
+      );
 
     return {
       ...location,

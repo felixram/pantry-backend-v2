@@ -1,8 +1,8 @@
-import z from "zod"
-import { authedProcedure } from "../../trpc.ts"
-import { TaxRate } from "../../../db/schema/taxRate.ts"
-import { and, eq, ilike, isNull, sql, getTableColumns } from "drizzle-orm"
-import { TRPCError } from "@trpc/server"
+import z from "zod";
+import { authedProcedure } from "../../trpc.ts";
+import { TaxRate } from "../../../db/schema/taxRate.ts";
+import { and, eq, ilike, isNull, sql, getTableColumns } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
 
 export const getAllTaxRatesProcedure = authedProcedure
   .input(
@@ -11,27 +11,27 @@ export const getAllTaxRatesProcedure = authedProcedure
       type: z.string().optional(),
       limit: z.number().optional().default(50),
       offset: z.number().optional().default(0),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "Tenant context required",
-      })
+      });
     }
 
     const conditions = [
       eq(TaxRate.tenant_id, ctx.tenantId),
       isNull(TaxRate.deletedAt),
-    ]
+    ];
 
     if (input.search) {
-      conditions.push(ilike(TaxRate.name, `%${input.search}%`))
+      conditions.push(ilike(TaxRate.name, `%${input.search}%`));
     }
 
     if (input.type) {
-      conditions.push(eq(TaxRate.type, input.type))
+      conditions.push(eq(TaxRate.type, input.type));
     }
 
     const results = await ctx.db
@@ -42,9 +42,9 @@ export const getAllTaxRatesProcedure = authedProcedure
       .from(TaxRate)
       .where(and(...conditions))
       .limit(input.limit)
-      .offset(input.offset)
+      .offset(input.offset);
 
-    const totalCount = results[0]?.totalCount ?? 0
+    const totalCount = results[0]?.totalCount ?? 0;
 
     return {
       results,
@@ -55,5 +55,5 @@ export const getAllTaxRatesProcedure = authedProcedure
         page: Math.floor(input.offset / input.limit) + 1,
         totalPages: Math.ceil(totalCount / input.limit),
       },
-    }
-  })
+    };
+  });

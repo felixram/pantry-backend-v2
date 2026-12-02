@@ -6,23 +6,23 @@
 // ============================================================================
 
 export interface UnitConversion {
-  unit_name: string
-  conversion_factor: number
-  is_base_unit: boolean
-  is_purchasable?: boolean
+  unit_name: string;
+  conversion_factor: number;
+  is_base_unit: boolean;
+  is_purchasable?: boolean;
 }
 
 export interface UnitPrice {
-  unit_name: string
-  price: number
-  is_base_unit: boolean
-  is_entered_unit: boolean
+  unit_name: string;
+  price: number;
+  is_base_unit: boolean;
+  is_entered_unit: boolean;
 }
 
 export class UnitConversionError extends Error {
   constructor(message: string) {
-    super(message)
-    this.name = "UnitConversionError"
+    super(message);
+    this.name = "UnitConversionError";
   }
 }
 
@@ -33,14 +33,14 @@ export class UnitConversionError extends Error {
 export function findBaseUnit(
   conversions: readonly UnitConversion[],
 ): UnitConversion | undefined {
-  return conversions.find((c) => c.is_base_unit)
+  return conversions.find((c) => c.is_base_unit);
 }
 
 export function findUnit(
   conversions: readonly UnitConversion[],
   unitName: string,
 ): UnitConversion | undefined {
-  return conversions.find((c) => c.unit_name === unitName)
+  return conversions.find((c) => c.unit_name === unitName);
 }
 
 /**
@@ -52,15 +52,15 @@ export function getFactor(
   conversions: readonly UnitConversion[],
   unitName: string,
 ): number {
-  const conv = findUnit(conversions, unitName)
+  const conv = findUnit(conversions, unitName);
   if (!conv) {
     throw new UnitConversionError(
       `Unit "${unitName}" not found in conversions [${conversions
         .map((c) => c.unit_name)
         .join(", ")}]`,
-    )
+    );
   }
-  return conv.conversion_factor
+  return conv.conversion_factor;
 }
 
 /**
@@ -72,8 +72,8 @@ export function tryGetFactor(
   conversions: readonly UnitConversion[] | undefined | null,
   unitName: string | undefined | null,
 ): number | undefined {
-  if (!conversions || !unitName) return undefined
-  return findUnit(conversions, unitName)?.conversion_factor
+  if (!conversions || !unitName) return undefined;
+  return findUnit(conversions, unitName)?.conversion_factor;
 }
 
 // ---------------------------------------------------------------------------
@@ -89,7 +89,7 @@ export function toBaseUnits(
   conversions: readonly UnitConversion[],
   unitName: string,
 ): number {
-  return qty * getFactor(conversions, unitName)
+  return qty * getFactor(conversions, unitName);
 }
 
 /**
@@ -101,7 +101,7 @@ export function fromBaseUnits(
   conversions: readonly UnitConversion[],
   unitName: string,
 ): number {
-  return baseQty / getFactor(conversions, unitName)
+  return baseQty / getFactor(conversions, unitName);
 }
 
 // ---------------------------------------------------------------------------
@@ -121,15 +121,15 @@ export function fromBaseUnits(
  * Throws if either unit is missing from `conversions`.
  */
 export function priceInUnit(args: {
-  price: number
-  fromUnit: string | null | undefined
-  toUnit: string
-  conversions: readonly UnitConversion[]
+  price: number;
+  fromUnit: string | null | undefined;
+  toUnit: string;
+  conversions: readonly UnitConversion[];
 }): number {
-  const { price, fromUnit, toUnit, conversions } = args
-  const fromFactor = fromUnit == null ? 1 : getFactor(conversions, fromUnit)
-  const toFactor = getFactor(conversions, toUnit)
-  return (price / fromFactor) * toFactor
+  const { price, fromUnit, toUnit, conversions } = args;
+  const fromFactor = fromUnit == null ? 1 : getFactor(conversions, fromUnit);
+  const toFactor = getFactor(conversions, toUnit);
+  return (price / fromFactor) * toFactor;
 }
 
 /**
@@ -144,22 +144,22 @@ export function allUnitPrices(
   enteredUnit: string | null | undefined,
   conversions: readonly UnitConversion[],
 ): UnitPrice[] | null {
-  if (conversions.length === 0) return null
+  if (conversions.length === 0) return null;
 
-  const baseUnit = findBaseUnit(conversions)
-  if (!baseUnit) return null
+  const baseUnit = findBaseUnit(conversions);
+  if (!baseUnit) return null;
 
-  const effectiveEnteredUnit = enteredUnit ?? baseUnit.unit_name
-  const enteredConv = findUnit(conversions, effectiveEnteredUnit)
-  if (!enteredConv) return null
+  const effectiveEnteredUnit = enteredUnit ?? baseUnit.unit_name;
+  const enteredConv = findUnit(conversions, effectiveEnteredUnit);
+  if (!enteredConv) return null;
 
-  const baseUnitPrice = enteredPrice / enteredConv.conversion_factor
+  const baseUnitPrice = enteredPrice / enteredConv.conversion_factor;
   return conversions.map((conversion) => ({
     unit_name: conversion.unit_name,
     price: Math.round(baseUnitPrice * conversion.conversion_factor * 100) / 100,
     is_base_unit: conversion.is_base_unit,
     is_entered_unit: conversion.unit_name === effectiveEnteredUnit,
-  }))
+  }));
 }
 
 /**
@@ -172,8 +172,8 @@ export function getBaseUnitCost(
   conversions: readonly UnitConversion[],
   unitName: string | null | undefined,
 ): number {
-  if (unitName == null) return unitPrice
-  return unitPrice / getFactor(conversions, unitName)
+  if (unitName == null) return unitPrice;
+  return unitPrice / getFactor(conversions, unitName);
 }
 
 // ---------------------------------------------------------------------------
@@ -190,10 +190,11 @@ export function formatQty(
   displayUnit?: string | null,
 ): { qty: number; unit: string; label: string } {
   const target =
-    (displayUnit && findUnit(conversions, displayUnit)) ?? findBaseUnit(conversions)
+    (displayUnit && findUnit(conversions, displayUnit)) ??
+    findBaseUnit(conversions);
   if (!target) {
-    return { qty: baseQty, unit: "", label: String(baseQty) }
+    return { qty: baseQty, unit: "", label: String(baseQty) };
   }
-  const qty = baseQty / target.conversion_factor
-  return { qty, unit: target.unit_name, label: `${qty} ${target.unit_name}` }
+  const qty = baseQty / target.conversion_factor;
+  return { qty, unit: target.unit_name, label: `${qty} ${target.unit_name}` };
 }

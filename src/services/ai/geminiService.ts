@@ -5,7 +5,10 @@ import {
   isLineTotalConsistent,
 } from "../../utils/discountMath.ts";
 import { recordUsageEvent } from "../usage/recordUsageEvent.ts";
-import { USAGE_EVENT_TYPE, type AiExtractionErrorType } from "../../types/usage.ts";
+import {
+  USAGE_EVENT_TYPE,
+  type AiExtractionErrorType,
+} from "../../types/usage.ts";
 
 const GEMINI_MODEL = "gemini-3.1-flash-lite";
 
@@ -15,10 +18,12 @@ const GEMINI_MODEL = "gemini-3.1-flash-lite";
  */
 export function classifyExtractionError(err: unknown): AiExtractionErrorType {
   const message = err instanceof Error ? err.message : String(err);
-  if (message.includes("429") || message.includes("RESOURCE_EXHAUSTED")) return "RATE_LIMIT";
+  if (message.includes("429") || message.includes("RESOURCE_EXHAUSTED"))
+    return "RATE_LIMIT";
   if (message.includes("503")) return "UNAVAILABLE";
   if (message.toLowerCase().includes("empty response")) return "EMPTY_RESPONSE";
-  if (err instanceof SyntaxError || message.includes("JSON")) return "PARSE_ERROR";
+  if (err instanceof SyntaxError || message.includes("JSON"))
+    return "PARSE_ERROR";
   return "OTHER";
 }
 
@@ -122,7 +127,13 @@ const responseSchema = {
           taxable: { type: Type.BOOLEAN },
           tax_amount: { type: Type.NUMBER },
         },
-        required: ["description", "quantity", "unit_price", "line_total", "taxable"],
+        required: [
+          "description",
+          "quantity",
+          "unit_price",
+          "line_total",
+          "taxable",
+        ],
       },
     },
     subtotal: { type: Type.NUMBER },
@@ -199,7 +210,12 @@ export async function extractInvoiceData(
           tenantId,
           eventType: USAGE_EVENT_TYPE.ai_invoice_extraction,
           quantity: promptTokens + candidateTokens,
-          metadata: { model: GEMINI_MODEL, promptTokens, candidateTokens, attempt: attempt + 1 },
+          metadata: {
+            model: GEMINI_MODEL,
+            promptTokens,
+            candidateTokens,
+            attempt: attempt + 1,
+          },
         });
       }
 
@@ -246,7 +262,12 @@ export async function extractInvoiceData(
             if (inferred != null) {
               item.discount_percent = inferred;
               logger.info(
-                { description: item.description, expected, actual: item.line_total, discount: item.discount_percent },
+                {
+                  description: item.description,
+                  expected,
+                  actual: item.line_total,
+                  discount: item.discount_percent,
+                },
                 "Inferred discount from price mismatch",
               );
             }
@@ -260,7 +281,8 @@ export async function extractInvoiceData(
         .reduce((sum, i) => sum + (i.line_total || 0), 0);
       const invoiceTotal = parsed.total;
       const invoiceTax = parsed.tax ?? 0;
-      const noTaxOnInvoice = invoiceTax === 0 || Math.abs(invoiceTotal - computedSubtotal) < 0.02;
+      const noTaxOnInvoice =
+        invoiceTax === 0 || Math.abs(invoiceTotal - computedSubtotal) < 0.02;
 
       if (noTaxOnInvoice) {
         for (const item of parsed.items) {
@@ -268,7 +290,9 @@ export async function extractInvoiceData(
           delete item.tax_amount;
         }
         parsed.tax = 0;
-        logger.info("No tax detected on invoice (total matches subtotal) — all items set to non-taxable");
+        logger.info(
+          "No tax detected on invoice (total matches subtotal) — all items set to non-taxable",
+        );
       }
 
       logger.info(
@@ -312,7 +336,8 @@ export async function extractInvoiceData(
     }
   }
 
-  const finalError = lastError || new Error("Gemini extraction failed after 3 attempts");
+  const finalError =
+    lastError || new Error("Gemini extraction failed after 3 attempts");
   await emitOutcome("failed", 3, {
     errorType: classifyExtractionError(finalError),
     errorMessage: finalError.message.slice(0, 500),

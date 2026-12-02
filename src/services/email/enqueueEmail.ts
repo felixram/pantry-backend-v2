@@ -1,33 +1,33 @@
-import { db } from "../../db/index.ts"
-import { EmailQueue } from "../../db/schema/emailQueue.ts"
-import { EMAIL_PRIORITY, type EmailType } from "../../types/email.ts"
-import { getFromEmail } from "./resendClient.ts"
-import { logger } from "../../utils/logger.ts"
+import { db } from "../../db/index.ts";
+import { EmailQueue } from "../../db/schema/emailQueue.ts";
+import { EMAIL_PRIORITY, type EmailType } from "../../types/email.ts";
+import { getFromEmail } from "./resendClient.ts";
+import { logger } from "../../utils/logger.ts";
 
-const DEFAULT_MAX_ATTEMPTS = Number(process.env.EMAIL_MAX_ATTEMPTS ?? 5)
+const DEFAULT_MAX_ATTEMPTS = Number(process.env.EMAIL_MAX_ATTEMPTS ?? 5);
 
 export interface EnqueueEmailInput {
-  to: string
-  subject: string
-  html: string
-  text: string
-  emailType: EmailType
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  emailType: EmailType;
   /** Nullable — invitations can be sent before a tenant context exists. */
-  tenantId?: string | null | undefined
+  tenantId?: string | null | undefined;
   /** Overrides the per-type default from EMAIL_PRIORITY (lower drains first). */
-  priority?: number
+  priority?: number;
   /**
    * Natural dedupe key. A second enqueue with the same key is a no-op that
    * returns `{ queued: false }`. Omit for mail that should always send.
    */
-  idempotencyKey?: string
-  fromEmail?: string
-  maxAttempts?: number
+  idempotencyKey?: string;
+  fromEmail?: string;
+  maxAttempts?: number;
 }
 
 export interface EnqueueEmailResult {
-  queued: boolean
-  id: string | null
+  queued: boolean;
+  id: string | null;
 }
 
 /**
@@ -35,7 +35,9 @@ export interface EnqueueEmailResult {
  * within ~1s and sends it no faster than the provider's request limit.
  * Never sends inline — callers get back only whether the row was accepted.
  */
-export async function enqueueEmail(input: EnqueueEmailInput): Promise<EnqueueEmailResult> {
+export async function enqueueEmail(
+  input: EnqueueEmailInput,
+): Promise<EnqueueEmailResult> {
   try {
     const [row] = await db
       .insert(EmailQueue)
@@ -54,16 +56,19 @@ export async function enqueueEmail(input: EnqueueEmailInput): Promise<EnqueueEma
       })
       // NULL idempotency_key never conflicts, so keyless mail always inserts.
       .onConflictDoNothing({ target: EmailQueue.idempotency_key })
-      .returning({ id: EmailQueue.id })
+      .returning({ id: EmailQueue.id });
 
     if (!row) {
-      return { queued: false, id: null }
+      return { queued: false, id: null };
     }
-    return { queued: true, id: row.id }
+    return { queued: true, id: row.id };
   } catch (err) {
     // Enqueue failing must not take down the flow that triggered the email
     // (invoice processing, user invite). Surface it and move on.
-    logger.error({ err, to: input.to, emailType: input.emailType }, "Failed to enqueue email")
-    return { queued: false, id: null }
+    logger.error(
+      { err, to: input.to, emailType: input.emailType },
+      "Failed to enqueue email",
+    );
+    return { queued: false, id: null };
   }
 }

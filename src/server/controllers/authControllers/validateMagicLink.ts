@@ -1,7 +1,10 @@
 import { TRPCError } from "@trpc/server";
 import { t } from "../../trpc.ts";
 import { z } from "zod";
-import { verifyToken, createCountSessionToken } from "../../../utils/tokenUtils.ts";
+import {
+  verifyToken,
+  createCountSessionToken,
+} from "../../../utils/tokenUtils.ts";
 import { User } from "../../../db/schema/users.ts";
 import { eq, isNull } from "drizzle-orm";
 import { STATUS } from "../../../types/user.ts";
@@ -19,7 +22,11 @@ export const validateMagicLinkProcedure = t.procedure
           message: "This link has expired. Ask your admin to send a new one.",
         });
       }
-      console.error({ type: "magic_link_validation_error", errorName: (error as Error).name, errorMessage: (error as Error).message });
+      console.error({
+        type: "magic_link_validation_error",
+        errorName: (error as Error).name,
+        errorMessage: (error as Error).message,
+      });
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "This link is invalid. Ask your admin to send a new one.",
@@ -39,10 +46,16 @@ export const validateMagicLinkProcedure = t.procedure
       .where(eq(User.id, payload.id));
 
     if (!user || user.deletedAt || user.status !== STATUS.active) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "User not found or inactive" });
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "User not found or inactive",
+      });
     }
 
-    const sessionToken = createCountSessionToken({ id: user.id, role: user.role });
+    const sessionToken = createCountSessionToken({
+      id: user.id,
+      role: user.role,
+    });
     const sevenDays = 1000 * 60 * 60 * 24 * 7;
 
     // Own cookie name, separate from Clerk's session — this flow bypasses
@@ -58,6 +71,11 @@ export const validateMagicLinkProcedure = t.procedure
 
     return {
       message: "Authenticated via inventory count link",
-      user: { id: user.id, name: user.name, role: user.role, location_id: user.location_id ?? null },
+      user: {
+        id: user.id,
+        name: user.name,
+        role: user.role,
+        location_id: user.location_id ?? null,
+      },
     };
   });

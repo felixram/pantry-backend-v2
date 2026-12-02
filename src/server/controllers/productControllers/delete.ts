@@ -13,7 +13,7 @@ export const deleteProductProcedure = adminMutation
   .input(
     z.object({
       productId: z.uuid(),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -35,7 +35,11 @@ export const deleteProductProcedure = adminMutation
     // deleting an already-deleted (or another tenant's) product now 404s
     // instead of silently "succeeding" again.
     const existingProduct = await ctx.db.query.Product.findFirst({
-      where: and(eq(Product.id, input.productId), eq(Product.tenant_id, ctx.tenantId), isNull(Product.deletedAt)),
+      where: and(
+        eq(Product.id, input.productId),
+        eq(Product.tenant_id, ctx.tenantId),
+        isNull(Product.deletedAt),
+      ),
       columns: { id: true, name: true, sku: true },
     });
 
@@ -57,8 +61,8 @@ export const deleteProductProcedure = adminMutation
           eq(Stock.productId, input.productId),
           eq(Stock.tenant_id, ctx.tenantId),
           isNull(Stock.deletedAt),
-          gt(Stock.qty, 0)
-        )
+          gt(Stock.qty, 0),
+        ),
       );
 
     if (stockWithQty.length > 0) {
@@ -69,7 +73,10 @@ export const deleteProductProcedure = adminMutation
     }
 
     const items = await ctx.db.query.PurchaseOrderItem.findMany({
-      where: and(eq(PurchaseOrderItem.product_id, input.productId), isNull(PurchaseOrderItem.deletedAt)),
+      where: and(
+        eq(PurchaseOrderItem.product_id, input.productId),
+        isNull(PurchaseOrderItem.deletedAt),
+      ),
       columns: { id: true },
       with: {
         purchaseOrder: {
@@ -83,7 +90,9 @@ export const deleteProductProcedure = adminMutation
         item.purchaseOrder &&
         item.purchaseOrder.tenant_id === ctx.tenantId &&
         !item.purchaseOrder.deletedAt &&
-        !TERMINAL_STATES.includes(item.purchaseOrder.status as (typeof TERMINAL_STATES)[number])
+        !TERMINAL_STATES.includes(
+          item.purchaseOrder.status as (typeof TERMINAL_STATES)[number],
+        ),
     ).length;
 
     if (activeOrderCount > 0) {
@@ -94,7 +103,10 @@ export const deleteProductProcedure = adminMutation
     }
 
     await ctx.db.transaction(async (tx) => {
-      await tx.update(Product).set({ deletedAt: new Date() }).where(eq(Product.id, input.productId));
+      await tx
+        .update(Product)
+        .set({ deletedAt: new Date() })
+        .where(eq(Product.id, input.productId));
       await tx.insert(ProductAudit).values({
         productId: input.productId,
         productName: existingProduct.name,

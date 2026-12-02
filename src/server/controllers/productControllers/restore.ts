@@ -10,7 +10,7 @@ export const restoreProductProcedure = adminMutation
   .input(
     z.object({
       productId: z.uuid(),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -21,7 +21,11 @@ export const restoreProductProcedure = adminMutation
     }
 
     const product = await ctx.db.query.Product.findFirst({
-      where: and(eq(Product.id, input.productId), eq(Product.tenant_id, ctx.tenantId), isNotNull(Product.deletedAt)),
+      where: and(
+        eq(Product.id, input.productId),
+        eq(Product.tenant_id, ctx.tenantId),
+        isNotNull(Product.deletedAt),
+      ),
       columns: { id: true, name: true, sku: true, deletedAt: true },
     });
 
@@ -36,12 +40,16 @@ export const restoreProductProcedure = adminMutation
     if (Date.now() - deletedAt.getTime() > PRODUCT_RESTORE_WINDOW_MS) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "This product's recovery window has expired and it can no longer be restored.",
+        message:
+          "This product's recovery window has expired and it can no longer be restored.",
       });
     }
 
     await ctx.db.transaction(async (tx) => {
-      await tx.update(Product).set({ deletedAt: null }).where(eq(Product.id, input.productId));
+      await tx
+        .update(Product)
+        .set({ deletedAt: null })
+        .where(eq(Product.id, input.productId));
       await tx.insert(ProductAudit).values({
         productId: input.productId,
         productName: product.name,

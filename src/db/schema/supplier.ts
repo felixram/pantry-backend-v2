@@ -1,9 +1,9 @@
-import { index, pgTable, real, text, uuid, varchar } from "drizzle-orm/pg-core"
-import { createdAt, deletedAt, id, updatedAt } from "../schemaHelpers.ts"
-import { relations } from "drizzle-orm"
-import { Product } from "./product.ts"
-import { PurchaseOrder } from "./purchaseOrder.ts"
-import { Tenant } from "./tenant.ts"
+import { index, pgTable, real, text, uuid, varchar } from "drizzle-orm/pg-core";
+import { createdAt, deletedAt, id, updatedAt } from "../schemaHelpers.ts";
+import { relations } from "drizzle-orm";
+import { Product } from "./product.ts";
+import { PurchaseOrder } from "./purchaseOrder.ts";
+import { Tenant } from "./tenant.ts";
 
 export const Supplier = pgTable(
   "supplier",
@@ -37,8 +37,8 @@ export const Supplier = pgTable(
     updatedAt,
     deletedAt,
   },
-  (t) => [index().on(t.name), index().on(t.tenant_id), index().on(t.deletedAt)]
-)
+  (t) => [index().on(t.name), index().on(t.tenant_id), index().on(t.deletedAt)],
+);
 
 export const SupplierRelations = relations(Supplier, ({ many, one }) => ({
   products: many(Product),
@@ -47,4 +47,4 @@ export const SupplierRelations = relations(Supplier, ({ many, one }) => ({
     fields: [Supplier.tenant_id],
     references: [Tenant.id],
   }),
-}))
+}));

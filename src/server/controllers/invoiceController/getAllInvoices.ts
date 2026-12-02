@@ -1,11 +1,11 @@
-import { and, eq, isNull, desc, sql, ilike, or } from "drizzle-orm"
-import { Invoice } from "../../../db/schema/invoice.ts"
-import { Location } from "../../../db/schema/location.ts"
-import { Supplier } from "../../../db/schema/supplier.ts"
-import { authedProcedure } from "../../trpc.ts"
-import { z } from "zod"
-import { TRPCError } from "@trpc/server"
-import { getLocationFilter } from "../../../utils/locationFilter.ts"
+import { and, eq, isNull, desc, sql, ilike, or } from "drizzle-orm";
+import { Invoice } from "../../../db/schema/invoice.ts";
+import { Location } from "../../../db/schema/location.ts";
+import { Supplier } from "../../../db/schema/supplier.ts";
+import { authedProcedure } from "../../trpc.ts";
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import { getLocationFilter } from "../../../utils/locationFilter.ts";
 
 export const getAllInvoicesProcedure = authedProcedure
   .input(
@@ -20,41 +20,45 @@ export const getAllInvoicesProcedure = authedProcedure
       unmatched: z.boolean().optional(),
       limit: z.number().optional().default(20),
       offset: z.number().optional().default(0),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "Tenant context required",
-      })
+      });
     }
 
     const conditions = [
       eq(Invoice.tenant_id, ctx.tenantId),
       isNull(Invoice.deletedAt),
-    ]
+    ];
 
     if (input.status) {
-      conditions.push(eq(Invoice.status, input.status))
+      conditions.push(eq(Invoice.status, input.status));
     }
 
     if (input.unmatched) {
-      conditions.push(isNull(Invoice.matched_supplier_id))
+      conditions.push(isNull(Invoice.matched_supplier_id));
     } else if (input.supplierId) {
-      conditions.push(eq(Invoice.matched_supplier_id, input.supplierId))
+      conditions.push(eq(Invoice.matched_supplier_id, input.supplierId));
     }
 
     // ADMIN can filter by any location or see all; MANAGER/USER are
     // hard-scoped to their own (and rejected if they explicitly request a
     // different one) — this was previously an unchecked pass-through.
-    const locationFilter = getLocationFilter(ctx.user!, ctx.userLocationId, input.locationId)
+    const locationFilter = getLocationFilter(
+      ctx.user!,
+      ctx.userLocationId,
+      input.locationId,
+    );
     if (locationFilter) {
-      conditions.push(eq(Invoice.location_id, locationFilter))
+      conditions.push(eq(Invoice.location_id, locationFilter));
     }
 
     if (input.search) {
-      const searchPattern = `%${input.search}%`
+      const searchPattern = `%${input.search}%`;
       conditions.push(
         or(
           ilike(Invoice.from_name, searchPattern),
@@ -62,8 +66,8 @@ export const getAllInvoicesProcedure = authedProcedure
           ilike(Invoice.subject, searchPattern),
           ilike(Invoice.original_file_name, searchPattern),
           ilike(Invoice.invoice_number, searchPattern),
-        )!
-      )
+        )!,
+      );
     }
 
     const results = await ctx.db
@@ -93,7 +97,7 @@ export const getAllInvoicesProcedure = authedProcedure
       .where(and(...conditions))
       .orderBy(desc(Invoice.createdAt))
       .limit(input.limit)
-      .offset(input.offset)
+      .offset(input.offset);
 
     return {
       results,
@@ -104,5 +108,5 @@ export const getAllInvoicesProcedure = authedProcedure
         page: Math.floor(input.offset / input.limit) + 1,
         totalPages: Math.ceil((results[0]?.totalCount ?? 0) / input.limit),
       },
-    }
-  })
+    };
+  });

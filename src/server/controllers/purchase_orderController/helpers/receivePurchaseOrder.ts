@@ -57,15 +57,21 @@ export async function receivePurchaseOrder(
   userId: string,
   tenantId: string,
   receivedItems?: ReceivedItemQuantity[],
-  discrepancyReason?: string
-): Promise<{ summary: string; resultStatus: "RECEIVED" | "PARTIALLY_RECEIVED" | null }> {
+  discrepancyReason?: string,
+): Promise<{
+  summary: string;
+  resultStatus: "RECEIVED" | "PARTIALLY_RECEIVED" | null;
+}> {
   // Itemized mode: caller passed an explicit (possibly empty) list, so only
   // those items should move — see the receivedItems doc comment above.
   const isItemizedList = receivedItems !== undefined;
 
   // 1. Get all items in the purchase order
   const orderItems = await tx.query.PurchaseOrderItem.findMany({
-    where: and(eq(PurchaseOrderItem.purchase_order_id, purchaseOrderId), isNull(PurchaseOrderItem.deletedAt)),
+    where: and(
+      eq(PurchaseOrderItem.purchase_order_id, purchaseOrderId),
+      isNull(PurchaseOrderItem.deletedAt),
+    ),
     with: {
       product: true,
     },
@@ -77,12 +83,12 @@ export async function receivePurchaseOrder(
 
   // Create a map for received quantities if provided
   const receivedQtyMap = new Map<string, ReceivedItemQuantity>(
-    receivedItems?.map((item) => [item.itemId, item]) || []
+    receivedItems?.map((item) => [item.itemId, item]) || [],
   );
 
   // Pre-fetch unit conversions for all products in this PO, indexed by productId.
   // Only used as a fallback for legacy items with no frozen unit_conversion_factor.
-  const productIds = orderItems.map(item => item.product_id);
+  const productIds = orderItems.map((item) => item.product_id);
   const allConversions = await tx.query.ProductUnitConversion.findMany({
     where: and(
       inArray(ProductUnitConversion.product_id, productIds),
@@ -99,12 +105,15 @@ export async function receivePurchaseOrder(
 
   // 2. Pre-fetch all existing stock at destination location (avoid N+1 queries)
   const existingStocks = await tx.query.Stock.findMany({
-    where: and(eq(Stock.location_id, destinationLocationId), eq(Stock.tenant_id, tenantId)),
+    where: and(
+      eq(Stock.location_id, destinationLocationId),
+      eq(Stock.tenant_id, tenantId),
+    ),
   });
 
   // Create a map for O(1) lookups: productId -> Stock
   const stockByProductId = new Map(
-    existingStocks.map((stock) => [stock.productId, stock])
+    existingStocks.map((stock) => [stock.productId, stock]),
   );
 
   const stockUpdates: Array<{
@@ -143,7 +152,9 @@ export async function receivePurchaseOrder(
     // before this column existed) fall back to a live conversions lookup.
     const productConversions = conversionsByProduct.get(item.product_id) ?? [];
     const conversionFactor =
-      item.unit_conversion_factor ?? tryGetFactor(productConversions, item.unit) ?? 1;
+      item.unit_conversion_factor ??
+      tryGetFactor(productConversions, item.unit) ??
+      1;
     const baseQtyToAdd = actualReceivedQty * conversionFactor;
 
     // Compare against what was still outstanding before this event, not the
@@ -212,12 +223,14 @@ export async function receivePurchaseOrder(
       });
 
       // Log stock movement for audit trail
-      const conversionInfo = conversionFactor > 1
-        ? ` (${actualReceivedQty} ${item.unit} × ${conversionFactor} = ${baseQtyToAdd} base units)`
-        : "";
-      const reasonSuffix = actualReceivedQty !== outstandingQty
-        ? ` (expected: ${outstandingQty}, received: ${actualReceivedQty})`
-        : "";
+      const conversionInfo =
+        conversionFactor > 1
+          ? ` (${actualReceivedQty} ${item.unit} × ${conversionFactor} = ${baseQtyToAdd} base units)`
+          : "";
+      const reasonSuffix =
+        actualReceivedQty !== outstandingQty
+          ? ` (expected: ${outstandingQty}, received: ${actualReceivedQty})`
+          : "";
       await tx.insert(StockMovement).values({
         product_id: item.product_id,
         location_id: destinationLocationId,
@@ -241,7 +254,7 @@ export async function receivePurchaseOrder(
           productId: d.productId,
           productName: d.productName,
           expectedQty: d.expectedQty,
-        }))
+        })),
       ),
       newValue: JSON.stringify(
         discrepancies.map((d) => ({
@@ -249,7 +262,7 @@ export async function receivePurchaseOrder(
           productName: d.productName,
           receivedQty: d.receivedQty,
           notes: d.notes,
-        }))
+        })),
       ),
       reason: discrepancyReason || "Quantity discrepancy during receiving",
     });
@@ -263,7 +276,10 @@ export async function receivePurchaseOrder(
   let resultStatus: "RECEIVED" | "PARTIALLY_RECEIVED" | null = null;
   if (stockUpdates.length > 0) {
     const finalItems = await tx.query.PurchaseOrderItem.findMany({
-      where: and(eq(PurchaseOrderItem.purchase_order_id, purchaseOrderId), isNull(PurchaseOrderItem.deletedAt)),
+      where: and(
+        eq(PurchaseOrderItem.purchase_order_id, purchaseOrderId),
+        isNull(PurchaseOrderItem.deletedAt),
+      ),
       columns: { qty: true, received_qty: true },
     });
     const allCovered = finalItems.every((i) => (i.received_qty ?? 0) >= i.qty);
@@ -271,9 +287,10 @@ export async function receivePurchaseOrder(
   }
 
   // Return summary
-  const discrepancySummary = discrepancies.length > 0
-    ? `, ${discrepancies.length} items with quantity discrepancies`
-    : "";
+  const discrepancySummary =
+    discrepancies.length > 0
+      ? `, ${discrepancies.length} items with quantity discrepancies`
+      : "";
   return {
     summary: `Received ${orderItems.length} items, updated ${stockUpdates.length} stock records${discrepancySummary}`,
     resultStatus,

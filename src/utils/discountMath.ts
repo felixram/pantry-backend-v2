@@ -9,14 +9,14 @@
 // Tax, shipping, and PO subtotal math live elsewhere (see poTotals.ts).
 // ============================================================================
 
-import { moneyEquals, roundToCent } from "./money.ts"
+import { moneyEquals, roundToCent } from "./money.ts";
 
 /**
  * Tolerance (in whole cents) below which an invoice line total mismatch is
  * treated as floating-point / rounding noise rather than a real discount.
  * Matches the historical 0.02 threshold used in geminiService.ts.
  */
-export const DISCOUNT_TOLERANCE_CENTS = 2
+export const DISCOUNT_TOLERANCE_CENTS = 2;
 
 /**
  * Internal: coerce a discount percent into a sane [0, 100] range. NaN /
@@ -27,11 +27,11 @@ export const DISCOUNT_TOLERANCE_CENTS = 2
 function normalizeDiscountPercent(
   discountPercent: number | null | undefined,
 ): number {
-  if (discountPercent == null) return 0
-  if (!Number.isFinite(discountPercent)) return 0
-  if (discountPercent < 0) return 0
-  if (discountPercent > 100) return 100
-  return discountPercent
+  if (discountPercent == null) return 0;
+  if (!Number.isFinite(discountPercent)) return 0;
+  if (discountPercent < 0) return 0;
+  if (discountPercent > 100) return 100;
+  return discountPercent;
 }
 
 /**
@@ -49,9 +49,9 @@ export function applyDiscount(
   unitPrice: number,
   discountPercent: number | null | undefined,
 ): number {
-  if (!Number.isFinite(unitPrice)) return 0
-  const pct = normalizeDiscountPercent(discountPercent)
-  return roundToCent(unitPrice * (1 - pct / 100))
+  if (!Number.isFinite(unitPrice)) return 0;
+  const pct = normalizeDiscountPercent(discountPercent);
+  return roundToCent(unitPrice * (1 - pct / 100));
 }
 
 /**
@@ -65,8 +65,8 @@ export function lineTotalWithDiscount(
   unitPrice: number,
   discountPercent: number | null | undefined,
 ): number {
-  if (!Number.isFinite(qty)) return 0
-  return roundToCent(qty * applyDiscount(unitPrice, discountPercent))
+  if (!Number.isFinite(qty)) return 0;
+  return roundToCent(qty * applyDiscount(unitPrice, discountPercent));
 }
 
 /**
@@ -79,26 +79,26 @@ export function lineTotalWithDiscount(
  * any non-finite input).
  */
 export function inferDiscountPercent(args: {
-  qty: number
-  unitPrice: number
-  observedLineTotal: number
+  qty: number;
+  unitPrice: number;
+  observedLineTotal: number;
 }): number | null {
-  const { qty, unitPrice, observedLineTotal } = args
-  if (!Number.isFinite(qty) || !Number.isFinite(unitPrice)) return null
-  if (!Number.isFinite(observedLineTotal)) return null
-  if (qty <= 0 || unitPrice <= 0 || observedLineTotal < 0) return null
+  const { qty, unitPrice, observedLineTotal } = args;
+  if (!Number.isFinite(qty) || !Number.isFinite(unitPrice)) return null;
+  if (!Number.isFinite(observedLineTotal)) return null;
+  if (qty <= 0 || unitPrice <= 0 || observedLineTotal < 0) return null;
 
-  const expected = qty * unitPrice
-  if (expected <= 0) return null
+  const expected = qty * unitPrice;
+  if (expected <= 0) return null;
 
-  const rawPercent = (1 - observedLineTotal / expected) * 100
+  const rawPercent = (1 - observedLineTotal / expected) * 100;
   // Tiny FP tolerance so 100.0000000001 still rounds to 100 cleanly.
-  const FP_EPSILON = 1e-6
-  if (rawPercent < -FP_EPSILON) return null
-  if (rawPercent > 100 + FP_EPSILON) return null
+  const FP_EPSILON = 1e-6;
+  if (rawPercent < -FP_EPSILON) return null;
+  if (rawPercent > 100 + FP_EPSILON) return null;
 
-  const clamped = Math.min(100, Math.max(0, rawPercent))
-  return Math.round(clamped * 100) / 100
+  const clamped = Math.min(100, Math.max(0, rawPercent));
+  return Math.round(clamped * 100) / 100;
 }
 
 /**
@@ -110,11 +110,11 @@ export function inferDiscountPercent(args: {
  * historical threshold in geminiService.ts.
  */
 export function isLineTotalConsistent(args: {
-  qty: number
-  unitPrice: number
-  discountPercent: number | null | undefined
-  observedLineTotal: number
-  toleranceCents?: number
+  qty: number;
+  unitPrice: number;
+  discountPercent: number | null | undefined;
+  observedLineTotal: number;
+  toleranceCents?: number;
 }): boolean {
   const {
     qty,
@@ -122,7 +122,7 @@ export function isLineTotalConsistent(args: {
     discountPercent,
     observedLineTotal,
     toleranceCents = DISCOUNT_TOLERANCE_CENTS,
-  } = args
-  const expected = lineTotalWithDiscount(qty, unitPrice, discountPercent)
-  return moneyEquals(expected, observedLineTotal, toleranceCents)
+  } = args;
+  const expected = lineTotalWithDiscount(qty, unitPrice, discountPercent);
+  return moneyEquals(expected, observedLineTotal, toleranceCents);
 }

@@ -1,16 +1,16 @@
 interface PasswordResetTemplateParams {
-  userName: string
-  resetUrl: string
-  expiresAt: Date
+  userName: string;
+  resetUrl: string;
+  expiresAt: Date;
 }
 
 export function getPasswordResetEmailHtml(
-  params: PasswordResetTemplateParams
+  params: PasswordResetTemplateParams,
 ): string {
-  const { userName, resetUrl, expiresAt } = params
+  const { userName, resetUrl, expiresAt } = params;
   const expiryMinutes = Math.round(
-    (expiresAt.getTime() - Date.now()) / (1000 * 60)
-  )
+    (expiresAt.getTime() - Date.now()) / (1000 * 60),
+  );
 
   return `
 <!DOCTYPE html>
@@ -100,16 +100,16 @@ export function getPasswordResetEmailHtml(
   </table>
 </body>
 </html>
-  `.trim()
+  `.trim();
 }
 
 export function getPasswordResetEmailText(
-  params: PasswordResetTemplateParams
+  params: PasswordResetTemplateParams,
 ): string {
-  const { userName, resetUrl, expiresAt } = params
+  const { userName, resetUrl, expiresAt } = params;
   const expiryMinutes = Math.round(
-    (expiresAt.getTime() - Date.now()) / (1000 * 60)
-  )
+    (expiresAt.getTime() - Date.now()) / (1000 * 60),
+  );
 
   return `
 Reset Your Password
@@ -126,5 +126,5 @@ If you didn't request a password reset, you can safely ignore this email. Your p
 
 --
 Vantory - Inventory Management Made Simple
-  `.trim()
+  `.trim();
 }

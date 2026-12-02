@@ -16,7 +16,7 @@ export const lowStockReport = authedProcedure
       limit: z.number().min(1).max(500).default(100),
       offset: z.number().min(0).default(0),
       sortBySeverity: z.enum(["asc", "desc"]).optional(),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -30,7 +30,7 @@ export const lowStockReport = authedProcedure
     const locationFilter = getLocationFilter(
       ctx.user!,
       ctx.userLocationId,
-      input.location_id
+      input.location_id,
     );
 
     const conditions = [
@@ -65,12 +65,15 @@ export const lowStockReport = authedProcedure
     });
 
     // Filter out stocks with deleted locations
-    const activeStockItems = lowStockItems.filter((stock) => !stock.location?.deletedAt);
+    const activeStockItems = lowStockItems.filter(
+      (stock) => !stock.location?.deletedAt,
+    );
 
     // Calculate shortage and severity for each item
     const report = activeStockItems.map((stock) => {
       const shortage = (stock.minimumStockLevel || 0) - stock.qty;
-      const isCritical = shortage > (stock.minimumStockLevel || 0) * CRITICAL_SHORTAGE_RATIO;
+      const isCritical =
+        shortage > (stock.minimumStockLevel || 0) * CRITICAL_SHORTAGE_RATIO;
       return {
         ...stock,
         shortage,
@@ -100,14 +103,18 @@ export const lowStockReport = authedProcedure
     // has no LIMIT/OFFSET, so "most critical first" is true across the
     // whole result set, not just within whatever page happened to be
     // fetched from the database.
-    const paginatedReport = report.slice(input.offset, input.offset + input.limit);
+    const paginatedReport = report.slice(
+      input.offset,
+      input.offset + input.limit,
+    );
 
     return {
       items: paginatedReport,
       total: report.length,
       // Was `item.qty === 0` (out-of-stock count) despite the field name —
       // now actually counts items classified "critical" above.
-      critical_count: report.filter((item) => item.severity === "critical").length,
+      critical_count: report.filter((item) => item.severity === "critical")
+        .length,
       pagination: {
         limit: input.limit,
         offset: input.offset,

@@ -2,14 +2,25 @@ import { z } from "zod";
 import { adminMutation } from "../../trpc.ts";
 import { TRPCError } from "@trpc/server";
 import { and, eq } from "drizzle-orm";
-import { InventoryCountSession, INVENTORY_COUNT_STATUS } from "../../../db/schema/inventoryCountSession.ts";
+import {
+  InventoryCountSession,
+  INVENTORY_COUNT_STATUS,
+} from "../../../db/schema/inventoryCountSession.ts";
 import { isLocationScoped } from "../../../types/user.ts";
 
 export const rejectCount = adminMutation
-  .input(z.object({ session_id: z.string().uuid(), reason: z.string().min(3, "Reason must be at least 3 characters") }))
+  .input(
+    z.object({
+      session_id: z.string().uuid(),
+      reason: z.string().min(3, "Reason must be at least 3 characters"),
+    }),
+  )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant context required" });
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Tenant context required",
+      });
     }
 
     return await ctx.db.transaction(async (tx) => {
@@ -21,16 +32,29 @@ export const rejectCount = adminMutation
       });
 
       if (!session) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Count session not found" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Count session not found",
+        });
       }
 
       // Location access check for managers
-      if (isLocationScoped(ctx.user!.role) && ctx.userLocationId && session.location_id !== ctx.userLocationId) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this count session" });
+      if (
+        isLocationScoped(ctx.user!.role) &&
+        ctx.userLocationId &&
+        session.location_id !== ctx.userLocationId
+      ) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You do not have access to this count session",
+        });
       }
 
       if (session.status !== INVENTORY_COUNT_STATUS.pending_review) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "This session is not pending review" });
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "This session is not pending review",
+        });
       }
 
       // Reopen for recount — reset to ACTIVE rather than a terminal status.

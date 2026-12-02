@@ -1,10 +1,12 @@
 export interface InvoiceBounceTemplateParams {
-  senderEmail: string
-  inboundAddress: string
+  senderEmail: string;
+  inboundAddress: string;
 }
 
-export function getInvoiceBounceEmailHtml(params: InvoiceBounceTemplateParams): string {
-  const { senderEmail, inboundAddress } = params
+export function getInvoiceBounceEmailHtml(
+  params: InvoiceBounceTemplateParams,
+): string {
+  const { senderEmail, inboundAddress } = params;
 
   return `
 <!DOCTYPE html>
@@ -33,18 +35,20 @@ export function getInvoiceBounceEmailHtml(params: InvoiceBounceTemplateParams): 
     </div>
   </div>
 </body>
-</html>`
+</html>`;
 }
 
-export function getInvoiceBounceEmailText(params: InvoiceBounceTemplateParams): string {
-  const { senderEmail, inboundAddress } = params
+export function getInvoiceBounceEmailText(
+  params: InvoiceBounceTemplateParams,
+): string {
+  const { senderEmail, inboundAddress } = params;
 
-  let text = `Invoice Not Processed\n\n`
-  text += `An invoice sent from ${senderEmail} to ${inboundAddress} could not be processed.\n\n`
-  text += `Reason: Sender not recognized\n\n`
-  text += `Your email address is not associated with a known supplier or user in this organization. `
-  text += `Only emails from recognized suppliers or organization members are accepted.\n\n`
-  text += `If you believe this is an error, please contact the organization administrator to have your email or domain added as a recognized supplier.\n`
+  let text = `Invoice Not Processed\n\n`;
+  text += `An invoice sent from ${senderEmail} to ${inboundAddress} could not be processed.\n\n`;
+  text += `Reason: Sender not recognized\n\n`;
+  text += `Your email address is not associated with a known supplier or user in this organization. `;
+  text += `Only emails from recognized suppliers or organization members are accepted.\n\n`;
+  text += `If you believe this is an error, please contact the organization administrator to have your email or domain added as a recognized supplier.\n`;
 
-  return text
+  return text;
 }

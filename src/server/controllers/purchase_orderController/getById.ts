@@ -23,11 +23,14 @@ export const getPurchaseOrderById = authedProcedure
   .input(
     z.object({
       id: z.string(),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     const purchaseOrder = await ctx.db.query.PurchaseOrder.findFirst({
-      where: and(eq(PurchaseOrder.id, input.id), eq(PurchaseOrder.tenant_id, ctx.tenantId!)),
+      where: and(
+        eq(PurchaseOrder.id, input.id),
+        eq(PurchaseOrder.tenant_id, ctx.tenantId!),
+      ),
       with: {
         supplier: true,
         destinationLocation: true,
@@ -55,7 +58,11 @@ export const getPurchaseOrderById = authedProcedure
 
     // Validate location access for location-scoped users
     if (purchaseOrder.destination_location_id) {
-      validateLocationAccess(ctx.user!, ctx.userLocationId, purchaseOrder.destination_location_id);
+      validateLocationAccess(
+        ctx.user!,
+        ctx.userLocationId,
+        purchaseOrder.destination_location_id,
+      );
     }
 
     // Collect every unique tax rate ID we need (location default + per-item
@@ -65,17 +72,22 @@ export const getPurchaseOrderById = authedProcedure
     // tax-rate lookup in the codebase, didn't scope by tenant_id at all.
     const loc = purchaseOrder.destinationLocation as any;
     const taxRateIds = new Set<string>();
-    if (loc?.default_purchase_tax_rate_id) taxRateIds.add(loc.default_purchase_tax_rate_id);
+    if (loc?.default_purchase_tax_rate_id)
+      taxRateIds.add(loc.default_purchase_tax_rate_id);
     for (const item of purchaseOrder.purchaseOrderItems) {
       const product = item.product as any;
       if (product?.tax_rate_id) taxRateIds.add(product.tax_rate_id);
-      if (product?.category?.tax_rate_id) taxRateIds.add(product.category.tax_rate_id);
+      if (product?.category?.tax_rate_id)
+        taxRateIds.add(product.category.tax_rate_id);
     }
 
     const taxRateMap = new Map<string, { rate: number; name: string }>();
     if (taxRateIds.size > 0) {
       const taxRates = await ctx.db.query.TaxRate.findMany({
-        where: and(inArray(TaxRate.id, [...taxRateIds]), eq(TaxRate.tenant_id, ctx.tenantId!)),
+        where: and(
+          inArray(TaxRate.id, [...taxRateIds]),
+          eq(TaxRate.tenant_id, ctx.tenantId!),
+        ),
       });
       for (const tr of taxRates) {
         taxRateMap.set(tr.id, { rate: tr.rate, name: tr.name });
@@ -83,8 +95,12 @@ export const getPurchaseOrderById = authedProcedure
     }
 
     const locationPurchaseTaxRate =
-      loc?.default_purchase_tax_rate_id && taxRateMap.has(loc.default_purchase_tax_rate_id)
-        ? { id: loc.default_purchase_tax_rate_id as string, ...taxRateMap.get(loc.default_purchase_tax_rate_id)! }
+      loc?.default_purchase_tax_rate_id &&
+      taxRateMap.has(loc.default_purchase_tax_rate_id)
+        ? {
+            id: loc.default_purchase_tax_rate_id as string,
+            ...taxRateMap.get(loc.default_purchase_tax_rate_id)!,
+          }
         : null;
 
     // Fetch audit logs with user information
@@ -103,8 +119,18 @@ export const getPurchaseOrderById = authedProcedure
 
       const product = item.product as any;
       const resolved = resolveApplicableTaxRate({
-        product: product ? { is_tax_exempt: product.is_tax_exempt, tax_rate_id: product.tax_rate_id } : null,
-        category: product?.category ? { is_tax_exempt: product.category.is_tax_exempt, tax_rate_id: product.category.tax_rate_id } : null,
+        product: product
+          ? {
+              is_tax_exempt: product.is_tax_exempt,
+              tax_rate_id: product.tax_rate_id,
+            }
+          : null,
+        category: product?.category
+          ? {
+              is_tax_exempt: product.category.is_tax_exempt,
+              tax_rate_id: product.category.tax_rate_id,
+            }
+          : null,
         locationTaxRateId: locationPurchaseTaxRate?.id ?? null,
       });
 
@@ -135,24 +161,35 @@ export const getPurchaseOrderById = authedProcedure
       };
     });
 
-    const computedSubtotal = calculateSubtotal(purchaseOrder.purchaseOrderItems);
+    const computedSubtotal = calculateSubtotal(
+      purchaseOrder.purchaseOrderItems,
+    );
     const computedTax = calculateTaxFromItems(itemsWithTax);
 
     // Use invoice-confirmed totals when available (PO received via invoice)
-    const hasInvoiceTotals = purchaseOrder.tax_amount != null
-    const finalSubtotal = hasInvoiceTotals && purchaseOrder.subtotal != null
-      ? roundToCent(purchaseOrder.subtotal)
-      : computedSubtotal
+    const hasInvoiceTotals = purchaseOrder.tax_amount != null;
+    const finalSubtotal =
+      hasInvoiceTotals && purchaseOrder.subtotal != null
+        ? roundToCent(purchaseOrder.subtotal)
+        : computedSubtotal;
     const finalTax = hasInvoiceTotals
       ? roundToCent(purchaseOrder.tax_amount!)
-      : computedTax
-    const finalTotal = hasInvoiceTotals && purchaseOrder.total != null
-      ? roundToCent(purchaseOrder.total)
-      : calculateGrandTotal({ subtotal: computedSubtotal, tax: computedTax, shipping: 0 })
+      : computedTax;
+    const finalTotal =
+      hasInvoiceTotals && purchaseOrder.total != null
+        ? roundToCent(purchaseOrder.total)
+        : calculateGrandTotal({
+            subtotal: computedSubtotal,
+            tax: computedTax,
+            shipping: 0,
+          });
 
     const allowedActions = computeAllowedActions(
-      { status: purchaseOrder.status, is_unlocked: purchaseOrder.is_unlocked ?? false },
-      ctx.user!.role as userRoles
+      {
+        status: purchaseOrder.status,
+        is_unlocked: purchaseOrder.is_unlocked ?? false,
+      },
+      ctx.user!.role as userRoles,
     );
 
     return {

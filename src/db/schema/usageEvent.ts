@@ -1,7 +1,15 @@
-import { index, integer, jsonb, pgTable, real, text, uuid } from "drizzle-orm/pg-core"
-import { relations } from "drizzle-orm"
-import { createdAt, id } from "../schemaHelpers.ts"
-import { Tenant } from "./tenant.ts"
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  real,
+  text,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import { createdAt, id } from "../schemaHelpers.ts";
+import { Tenant } from "./tenant.ts";
 
 // Append-only ledger, one row per metered call to a paid third-party
 // service (Gemini extraction, Resend send, R2 upload). Written by
@@ -20,9 +28,16 @@ export const UsageEvent = pgTable(
     metadata: jsonb(),
     createdAt,
   },
-  (t) => [index().on(t.tenant_id), index().on(t.eventType), index().on(t.createdAt)]
-)
+  (t) => [
+    index().on(t.tenant_id),
+    index().on(t.eventType),
+    index().on(t.createdAt),
+  ],
+);
 
 export const usageEventRelations = relations(UsageEvent, ({ one }) => ({
-  tenant: one(Tenant, { fields: [UsageEvent.tenant_id], references: [Tenant.id] }),
-}))
+  tenant: one(Tenant, {
+    fields: [UsageEvent.tenant_id],
+    references: [Tenant.id],
+  }),
+}));

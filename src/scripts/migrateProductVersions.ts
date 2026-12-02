@@ -6,30 +6,30 @@
  * Run with: npx tsx src/scripts/migrateProductVersions.ts
  */
 
-import { db } from "../db/index.ts"
-import { Product } from "../db/schema/product.ts"
-import { ProductVersion } from "../db/schema/productVersion.ts"
-import { isNull, eq } from "drizzle-orm"
+import { db } from "../db/index.ts";
+import { Product } from "../db/schema/product.ts";
+import { ProductVersion } from "../db/schema/productVersion.ts";
+import { isNull, eq } from "drizzle-orm";
 
 async function migrateProductVersions() {
-  console.log("Starting product version migration...")
+  console.log("Starting product version migration...");
 
   // Find all products without an activeVersionId
   const productsWithoutVersion = await db.query.Product.findMany({
     where: isNull(Product.activeVersionId),
-  })
+  });
 
   console.log(
-    `Found ${productsWithoutVersion.length} products without activeVersionId`
-  )
+    `Found ${productsWithoutVersion.length} products without activeVersionId`,
+  );
 
   if (productsWithoutVersion.length === 0) {
-    console.log("No products need migration. Exiting.")
-    return
+    console.log("No products need migration. Exiting.");
+    return;
   }
 
-  let successCount = 0
-  let errorCount = 0
+  let successCount = 0;
+  let errorCount = 0;
 
   for (const product of productsWithoutVersion) {
     try {
@@ -44,44 +44,44 @@ async function migrateProductVersions() {
             sellingPrice: null,
             description: null,
           })
-          .returning({ id: ProductVersion.id })
+          .returning({ id: ProductVersion.id });
 
         if (!newVersion) {
-          throw new Error(`Failed to create version for product ${product.id}`)
+          throw new Error(`Failed to create version for product ${product.id}`);
         }
 
         // Update the product with the new activeVersionId
         await tx
           .update(Product)
           .set({ activeVersionId: newVersion.id })
-          .where(eq(Product.id, product.id))
+          .where(eq(Product.id, product.id));
 
         console.log(
-          `✓ Created version for product: ${product.name} (${product.id})`
-        )
-        successCount++
-      })
+          `✓ Created version for product: ${product.name} (${product.id})`,
+        );
+        successCount++;
+      });
     } catch (error) {
       console.error(
         `✗ Failed to migrate product: ${product.name} (${product.id})`,
-        error
-      )
-      errorCount++
+        error,
+      );
+      errorCount++;
     }
   }
 
-  console.log("\n=== Migration Complete ===")
-  console.log(`Successfully migrated: ${successCount} products`)
-  console.log(`Failed: ${errorCount} products`)
+  console.log("\n=== Migration Complete ===");
+  console.log(`Successfully migrated: ${successCount} products`);
+  console.log(`Failed: ${errorCount} products`);
 }
 
 // Run the migration
 migrateProductVersions()
   .then(() => {
-    console.log("\nMigration script finished.")
-    process.exit(0)
+    console.log("\nMigration script finished.");
+    process.exit(0);
   })
   .catch((error) => {
-    console.error("Migration script failed:", error)
-    process.exit(1)
-  })
+    console.error("Migration script failed:", error);
+    process.exit(1);
+  });

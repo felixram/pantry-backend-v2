@@ -13,7 +13,7 @@ export const setParLevel = adminMutation
       stock_id: z.string(),
       parLevel: z.number().nonnegative(),
       unit_name: z.string().optional(),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -24,7 +24,10 @@ export const setParLevel = adminMutation
     }
 
     const stock = await ctx.db.query.Stock.findFirst({
-      where: and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId)),
+      where: and(
+        eq(Stock.id, input.stock_id),
+        eq(Stock.tenant_id, ctx.tenantId),
+      ),
     });
 
     if (!stock) {
@@ -42,7 +45,10 @@ export const setParLevel = adminMutation
     }
 
     // MANAGER can only set par levels for stock in their location
-    if (ctx.user!.role === ROLES.manager && stock.location_id !== ctx.userLocationId) {
+    if (
+      ctx.user!.role === ROLES.manager &&
+      stock.location_id !== ctx.userLocationId
+    ) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "Managers can only set par levels for stock in their location",
@@ -61,17 +67,23 @@ export const setParLevel = adminMutation
       : input.parLevel;
 
     // Validate par level >= minimum stock level when both are set
-    if (stock.minimumStockLevel !== null && baseParLevel < stock.minimumStockLevel) {
+    if (
+      stock.minimumStockLevel !== null &&
+      baseParLevel < stock.minimumStockLevel
+    ) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "Par level must be greater than or equal to the minimum stock level",
+        message:
+          "Par level must be greater than or equal to the minimum stock level",
       });
     }
 
     await ctx.db
       .update(Stock)
       .set({ parLevel: baseParLevel })
-      .where(and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId)));
+      .where(
+        and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId)),
+      );
 
     return {
       message: "Par level updated successfully",

@@ -1,11 +1,13 @@
 export interface InvoiceAcknowledgmentTemplateParams {
-  senderName: string
-  itemCount: number
-  receivedAt: string
+  senderName: string;
+  itemCount: number;
+  receivedAt: string;
 }
 
-export function getInvoiceAcknowledgmentEmailHtml(params: InvoiceAcknowledgmentTemplateParams): string {
-  const { senderName, itemCount, receivedAt } = params
+export function getInvoiceAcknowledgmentEmailHtml(
+  params: InvoiceAcknowledgmentTemplateParams,
+): string {
+  const { senderName, itemCount, receivedAt } = params;
 
   return `
 <!DOCTYPE html>
@@ -43,18 +45,20 @@ export function getInvoiceAcknowledgmentEmailHtml(params: InvoiceAcknowledgmentT
     </div>
   </div>
 </body>
-</html>`
+</html>`;
 }
 
-export function getInvoiceAcknowledgmentEmailText(params: InvoiceAcknowledgmentTemplateParams): string {
-  const { senderName, itemCount, receivedAt } = params
+export function getInvoiceAcknowledgmentEmailText(
+  params: InvoiceAcknowledgmentTemplateParams,
+): string {
+  const { senderName, itemCount, receivedAt } = params;
 
-  let text = `Invoice Received\n\n`
-  text += `Hi ${senderName},\n\n`
-  text += `We've received your invoice and it is now being reviewed by our team.\n\n`
-  text += `Items: ${itemCount}\n`
-  text += `Received: ${receivedAt}\n\n`
-  text += `This is an automated confirmation. No action is needed on your part.\n`
+  let text = `Invoice Received\n\n`;
+  text += `Hi ${senderName},\n\n`;
+  text += `We've received your invoice and it is now being reviewed by our team.\n\n`;
+  text += `Items: ${itemCount}\n`;
+  text += `Received: ${receivedAt}\n\n`;
+  text += `This is an automated confirmation. No action is needed on your part.\n`;
 
-  return text
+  return text;
 }

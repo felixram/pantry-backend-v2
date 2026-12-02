@@ -7,11 +7,11 @@ import {
   text,
   uniqueIndex,
   uuid,
-} from "drizzle-orm/pg-core"
-import { id, createdAt, updatedAt } from "../schemaHelpers.ts"
-import { Product } from "./product.ts"
-import { Tenant } from "./tenant.ts"
-import { relations, sql } from "drizzle-orm"
+} from "drizzle-orm/pg-core";
+import { id, createdAt, updatedAt } from "../schemaHelpers.ts";
+import { Product } from "./product.ts";
+import { Tenant } from "./tenant.ts";
+import { relations, sql } from "drizzle-orm";
 
 export const ProductUnitConversion = pgTable(
   "product_unit_conversion",
@@ -42,7 +42,7 @@ export const ProductUnitConversion = pgTable(
       .on(t.product_id)
       .where(sql`${t.is_base_unit} = true`),
   ],
-)
+);
 
 export const ProductUnitConversionRelations = relations(
   ProductUnitConversion,
@@ -56,4 +56,4 @@ export const ProductUnitConversionRelations = relations(
       references: [Tenant.id],
     }),
   }),
-)
+);

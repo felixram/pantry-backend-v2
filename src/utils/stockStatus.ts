@@ -16,7 +16,7 @@ export function computeStockStatus(stock: {
   minimumStockLevel: number | null | undefined;
   expectedUsage?: number | null | undefined;
 }): StockStatus {
-  if (stock.qty === 0) return "OUT_OF_STOCK";
+  if (stock.qty <= 0) return "OUT_OF_STOCK";
 
   const effectiveQty =
     stock.expectedUsage != null ? stock.qty - stock.expectedUsage : stock.qty;

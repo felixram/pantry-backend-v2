@@ -25,7 +25,7 @@ export const updatePurchaseOrderItem = authedMutation
       unit_price: z.number().nonnegative().optional(),
       unit: z.string().optional(),
       reason: z.string().min(3, "Reason must be at least 3 characters"),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -38,7 +38,10 @@ export const updatePurchaseOrderItem = authedMutation
     return await ctx.db.transaction(async (tx) => {
       // 1. Get the purchase order with its items
       const purchaseOrder = await tx.query.PurchaseOrder.findFirst({
-        where: and(eq(PurchaseOrder.id, input.purchaseOrderId), eq(PurchaseOrder.tenant_id, ctx.tenantId!)),
+        where: and(
+          eq(PurchaseOrder.id, input.purchaseOrderId),
+          eq(PurchaseOrder.tenant_id, ctx.tenantId!),
+        ),
         with: {
           purchaseOrderItems: {
             where: isNull(PurchaseOrderItem.deletedAt),
@@ -58,7 +61,11 @@ export const updatePurchaseOrderItem = authedMutation
 
       // 1.1. Validate location access for location-scoped users
       if (purchaseOrder.destination_location_id) {
-        validateLocationAccess(ctx.user!, ctx.userLocationId, purchaseOrder.destination_location_id);
+        validateLocationAccess(
+          ctx.user!,
+          ctx.userLocationId,
+          purchaseOrder.destination_location_id,
+        );
       }
 
       // 2. Check if order is in a terminal state for this role
@@ -66,8 +73,11 @@ export const updatePurchaseOrderItem = authedMutation
 
       // Check if ADMIN is editing an unlocked APPROVED PO
       const isUnlockedEdit = canEditUnlockedPO(
-        { status: purchaseOrder.status, is_unlocked: purchaseOrder.is_unlocked },
-        userRole
+        {
+          status: purchaseOrder.status,
+          is_unlocked: purchaseOrder.is_unlocked,
+        },
+        userRole,
       );
 
       // If not an unlocked edit, apply normal permission rules
@@ -80,16 +90,12 @@ export const updatePurchaseOrderItem = authedMutation
         }
 
         // 2.1. Validate permission to edit items using permission matrix
-        validatePermission(
-          userRole,
-          purchaseOrder.status,
-          "edit_items"
-        );
+        validatePermission(userRole, purchaseOrder.status, "edit_items");
       }
 
       // 3. Find the item
       const item = purchaseOrder.purchaseOrderItems.find(
-        (i) => i.id === input.itemId
+        (i) => i.id === input.itemId,
       );
 
       if (!item) {
@@ -100,10 +106,15 @@ export const updatePurchaseOrderItem = authedMutation
       }
 
       // 4. Validate at least one field is being updated
-      if (input.qty === undefined && input.unit_price === undefined && input.unit === undefined) {
+      if (
+        input.qty === undefined &&
+        input.unit_price === undefined &&
+        input.unit === undefined
+      ) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "At least one field (qty, unit_price, or unit) must be updated",
+          message:
+            "At least one field (qty, unit_price, or unit) must be updated",
         });
       }
 
@@ -127,7 +138,7 @@ export const updatePurchaseOrderItem = authedMutation
         tx,
         item.product_id,
         ctx.tenantId!,
-        newUnit
+        newUnit,
       );
 
       const updatedItem = await tx

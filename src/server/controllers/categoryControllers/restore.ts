@@ -10,28 +10,42 @@ export const restoreCategoryProcedure = adminMutation
   .input(z.object({ id: z.string() }))
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant context required" });
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Tenant context required",
+      });
     }
 
     const category = await ctx.db.query.Category.findFirst({
-      where: and(eq(Category.id, input.id), eq(Category.tenant_id, ctx.tenantId), isNotNull(Category.deletedAt)),
+      where: and(
+        eq(Category.id, input.id),
+        eq(Category.tenant_id, ctx.tenantId),
+        isNotNull(Category.deletedAt),
+      ),
       columns: { id: true, name: true, deletedAt: true },
     });
 
     if (!category) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "Deleted category not found." });
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Deleted category not found.",
+      });
     }
 
     const deletedAt = category.deletedAt as Date;
     if (Date.now() - deletedAt.getTime() > CATEGORY_RESTORE_WINDOW_MS) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "This category's recovery window has expired and it can no longer be restored.",
+        message:
+          "This category's recovery window has expired and it can no longer be restored.",
       });
     }
 
     await ctx.db.transaction(async (tx) => {
-      await tx.update(Category).set({ deletedAt: null }).where(eq(Category.id, input.id));
+      await tx
+        .update(Category)
+        .set({ deletedAt: null })
+        .where(eq(Category.id, input.id));
       await tx.insert(CategoryAudit).values({
         categoryId: input.id,
         categoryName: category.name,

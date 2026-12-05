@@ -34,7 +34,7 @@ import { getLocationFilter } from "../../../utils/locationFilter.ts";
 // Helper to calculate growth percentage from current/previous month counts
 function calculateGrowthFromCounts(
   currentCount: number,
-  previousCount: number
+  previousCount: number,
 ): number {
   if (previousCount === 0) {
     return currentCount > 0 ? 100 : 0;
@@ -45,7 +45,7 @@ function calculateGrowthFromCounts(
 // Helper to determine stock status
 function getStockStatus(
   currentQty: number,
-  minimumLevel: number | null
+  minimumLevel: number | null,
 ): "in_stock" | "low_stock" | "critical" | "out_of_stock" {
   if (currentQty === 0) return "out_of_stock";
   if (currentQty <= 3) return "critical";
@@ -58,7 +58,7 @@ export const dashboardData = authedProcedure
     z.object({
       includeValuation: z.boolean().optional(),
       location_id: z.string().uuid().optional(),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -75,9 +75,17 @@ export const dashboardData = authedProcedure
     const includeValuation = input.includeValuation && isStrictAdmin;
 
     // Location-based access control: managers only see their location's data
-    const locationFilter = getLocationFilter(ctx.user!, ctx.userLocationId, input.location_id);
-    const stockLocationCond = locationFilter ? eq(Stock.location_id, locationFilter) : undefined;
-    const poLocationCond = locationFilter ? eq(PurchaseOrder.destination_location_id, locationFilter) : undefined;
+    const locationFilter = getLocationFilter(
+      ctx.user!,
+      ctx.userLocationId,
+      input.location_id,
+    );
+    const stockLocationCond = locationFilter
+      ? eq(Stock.location_id, locationFilter)
+      : undefined;
+    const poLocationCond = locationFilter
+      ? eq(PurchaseOrder.destination_location_id, locationFilter)
+      : undefined;
 
     // Date boundaries for growth calculations
     const now = new Date();
@@ -85,41 +93,115 @@ export const dashboardData = authedProcedure
     const previousMonthStart = new Date(
       now.getFullYear(),
       now.getMonth() - 1,
-      1
+      1,
     );
     const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
 
     // Common tenant + not-deleted filters
-    const productBase = and(eq(Product.tenant_id, ctx.tenantId), isNull(Product.deletedAt));
-    const supplierBase = and(eq(Supplier.tenant_id, ctx.tenantId), isNull(Supplier.deletedAt));
-    const orderBase = and(eq(PurchaseOrder.tenant_id, ctx.tenantId), isNull(PurchaseOrder.deletedAt), poLocationCond);
+    const productBase = and(
+      eq(Product.tenant_id, ctx.tenantId),
+      isNull(Product.deletedAt),
+    );
+    const supplierBase = and(
+      eq(Supplier.tenant_id, ctx.tenantId),
+      isNull(Supplier.deletedAt),
+    );
+    const orderBase = and(
+      eq(PurchaseOrder.tenant_id, ctx.tenantId),
+      isNull(PurchaseOrder.deletedAt),
+      poLocationCond,
+    );
 
     // Product/Supplier are tenant-wide (no location_id column), so "total items"/
     // "active suppliers" can only be scoped to a location by inferring presence
     // through a related table — Stock for products, PurchaseOrder for suppliers.
     // The unfiltered "All Locations" case keeps today's plain catalog/directory
     // counts unchanged; only a specific location selection switches query shape.
-    const stockBaseCond = and(eq(Stock.tenant_id, ctx.tenantId), isNull(Location.deletedAt), isNull(Stock.deletedAt), stockLocationCond);
+    const stockBaseCond = and(
+      eq(Stock.tenant_id, ctx.tenantId),
+      isNull(Location.deletedAt),
+      isNull(Stock.deletedAt),
+      stockLocationCond,
+    );
 
     const productTotalQuery = locationFilter
-      ? ctx.db.select({ value: countDistinct(Stock.productId) }).from(Stock).innerJoin(Location, eq(Stock.location_id, Location.id)).where(stockBaseCond)
+      ? ctx.db
+          .select({ value: countDistinct(Stock.productId) })
+          .from(Stock)
+          .innerJoin(Location, eq(Stock.location_id, Location.id))
+          .where(stockBaseCond)
       : ctx.db.select({ value: count() }).from(Product).where(productBase);
     const productCurrentQuery = locationFilter
-      ? ctx.db.select({ value: countDistinct(Stock.productId) }).from(Stock).innerJoin(Location, eq(Stock.location_id, Location.id)).where(and(stockBaseCond, gte(Stock.createdAt, currentMonthStart)))
-      : ctx.db.select({ value: count() }).from(Product).where(and(productBase, gte(Product.createdAt, currentMonthStart)));
+      ? ctx.db
+          .select({ value: countDistinct(Stock.productId) })
+          .from(Stock)
+          .innerJoin(Location, eq(Stock.location_id, Location.id))
+          .where(and(stockBaseCond, gte(Stock.createdAt, currentMonthStart)))
+      : ctx.db
+          .select({ value: count() })
+          .from(Product)
+          .where(and(productBase, gte(Product.createdAt, currentMonthStart)));
     const productPreviousQuery = locationFilter
-      ? ctx.db.select({ value: countDistinct(Stock.productId) }).from(Stock).innerJoin(Location, eq(Stock.location_id, Location.id)).where(and(stockBaseCond, gte(Stock.createdAt, previousMonthStart), lt(Stock.createdAt, currentMonthStart)))
-      : ctx.db.select({ value: count() }).from(Product).where(and(productBase, gte(Product.createdAt, previousMonthStart), lt(Product.createdAt, currentMonthStart)));
+      ? ctx.db
+          .select({ value: countDistinct(Stock.productId) })
+          .from(Stock)
+          .innerJoin(Location, eq(Stock.location_id, Location.id))
+          .where(
+            and(
+              stockBaseCond,
+              gte(Stock.createdAt, previousMonthStart),
+              lt(Stock.createdAt, currentMonthStart),
+            ),
+          )
+      : ctx.db
+          .select({ value: count() })
+          .from(Product)
+          .where(
+            and(
+              productBase,
+              gte(Product.createdAt, previousMonthStart),
+              lt(Product.createdAt, currentMonthStart),
+            ),
+          );
 
     const supplierTotalQuery = locationFilter
-      ? ctx.db.select({ value: countDistinct(PurchaseOrder.supplier_id) }).from(PurchaseOrder).where(orderBase)
+      ? ctx.db
+          .select({ value: countDistinct(PurchaseOrder.supplier_id) })
+          .from(PurchaseOrder)
+          .where(orderBase)
       : ctx.db.select({ value: count() }).from(Supplier).where(supplierBase);
     const supplierCurrentQuery = locationFilter
-      ? ctx.db.select({ value: countDistinct(PurchaseOrder.supplier_id) }).from(PurchaseOrder).where(and(orderBase, gte(PurchaseOrder.createdAt, currentMonthStart)))
-      : ctx.db.select({ value: count() }).from(Supplier).where(and(supplierBase, gte(Supplier.createdAt, currentMonthStart)));
+      ? ctx.db
+          .select({ value: countDistinct(PurchaseOrder.supplier_id) })
+          .from(PurchaseOrder)
+          .where(
+            and(orderBase, gte(PurchaseOrder.createdAt, currentMonthStart)),
+          )
+      : ctx.db
+          .select({ value: count() })
+          .from(Supplier)
+          .where(and(supplierBase, gte(Supplier.createdAt, currentMonthStart)));
     const supplierPreviousQuery = locationFilter
-      ? ctx.db.select({ value: countDistinct(PurchaseOrder.supplier_id) }).from(PurchaseOrder).where(and(orderBase, gte(PurchaseOrder.createdAt, previousMonthStart), lt(PurchaseOrder.createdAt, currentMonthStart)))
-      : ctx.db.select({ value: count() }).from(Supplier).where(and(supplierBase, gte(Supplier.createdAt, previousMonthStart), lt(Supplier.createdAt, currentMonthStart)));
+      ? ctx.db
+          .select({ value: countDistinct(PurchaseOrder.supplier_id) })
+          .from(PurchaseOrder)
+          .where(
+            and(
+              orderBase,
+              gte(PurchaseOrder.createdAt, previousMonthStart),
+              lt(PurchaseOrder.createdAt, currentMonthStart),
+            ),
+          )
+      : ctx.db
+          .select({ value: count() })
+          .from(Supplier)
+          .where(
+            and(
+              supplierBase,
+              gte(Supplier.createdAt, previousMonthStart),
+              lt(Supplier.createdAt, currentMonthStart),
+            ),
+          );
 
     // Run all optimized queries in parallel
     const [
@@ -151,18 +233,32 @@ export const dashboardData = authedProcedure
 
       // 3. Order KPI: total + growth
       ctx.db.select({ value: count() }).from(PurchaseOrder).where(orderBase),
-      ctx.db.select({ value: count() }).from(PurchaseOrder).where(and(orderBase, gte(PurchaseOrder.createdAt, currentMonthStart))),
-      ctx.db.select({ value: count() }).from(PurchaseOrder).where(and(orderBase, gte(PurchaseOrder.createdAt, previousMonthStart), lt(PurchaseOrder.createdAt, currentMonthStart))),
+      ctx.db
+        .select({ value: count() })
+        .from(PurchaseOrder)
+        .where(and(orderBase, gte(PurchaseOrder.createdAt, currentMonthStart))),
+      ctx.db
+        .select({ value: count() })
+        .from(PurchaseOrder)
+        .where(
+          and(
+            orderBase,
+            gte(PurchaseOrder.createdAt, previousMonthStart),
+            lt(PurchaseOrder.createdAt, currentMonthStart),
+          ),
+        ),
 
       // 4. Monthly orders (last 6 months, SQL GROUP BY)
       ctx.db
         .select({
-          month: sql<string>`TO_CHAR(DATE_TRUNC('month', ${PurchaseOrder.createdAt}), 'Mon YYYY')`.as(
-            "month"
-          ),
-          monthDate: sql<Date>`DATE_TRUNC('month', ${PurchaseOrder.createdAt})`.as(
-            "month_date"
-          ),
+          month:
+            sql<string>`TO_CHAR(DATE_TRUNC('month', ${PurchaseOrder.createdAt}), 'Mon YYYY')`.as(
+              "month",
+            ),
+          monthDate:
+            sql<Date>`DATE_TRUNC('month', ${PurchaseOrder.createdAt})`.as(
+              "month_date",
+            ),
           orders: count().as("orders"),
         })
         .from(PurchaseOrder)
@@ -171,21 +267,17 @@ export const dashboardData = authedProcedure
             eq(PurchaseOrder.tenant_id, ctx.tenantId),
             isNull(PurchaseOrder.deletedAt),
             gte(PurchaseOrder.createdAt, sixMonthsAgo),
-            poLocationCond
-          )
+            poLocationCond,
+          ),
         )
-        .groupBy(
-          sql`DATE_TRUNC('month', ${PurchaseOrder.createdAt})`
-        )
-        .orderBy(
-          asc(sql`DATE_TRUNC('month', ${PurchaseOrder.createdAt})`)
-        ),
+        .groupBy(sql`DATE_TRUNC('month', ${PurchaseOrder.createdAt})`)
+        .orderBy(asc(sql`DATE_TRUNC('month', ${PurchaseOrder.createdAt})`)),
 
       // 5. Category distribution (SQL GROUP BY with JOINs)
       ctx.db
         .select({
           name: sql<string>`COALESCE(${Category.name}, 'Uncategorized')`.as(
-            "category_name"
+            "category_name",
           ),
           value: count().as("count"),
         })
@@ -198,8 +290,8 @@ export const dashboardData = authedProcedure
             eq(Stock.tenant_id, ctx.tenantId),
             isNull(Location.deletedAt),
             isNull(Stock.deletedAt),
-            stockLocationCond
-          )
+            stockLocationCond,
+          ),
         )
         .groupBy(Category.name)
         .orderBy(desc(count())),
@@ -209,22 +301,23 @@ export const dashboardData = authedProcedure
         .select({
           productId: PurchaseOrderItem.product_id,
           productName: Product.name,
-          orderCount: sql<number>`COALESCE(SUM(${PurchaseOrderItem.qty}), 0)`.as(
-            "total_qty"
-          ),
+          orderCount:
+            sql<number>`COALESCE(SUM(${PurchaseOrderItem.qty}), 0)`.as(
+              "total_qty",
+            ),
         })
         .from(PurchaseOrderItem)
         .innerJoin(
           PurchaseOrder,
-          eq(PurchaseOrderItem.purchase_order_id, PurchaseOrder.id)
+          eq(PurchaseOrderItem.purchase_order_id, PurchaseOrder.id),
         )
         .innerJoin(Product, eq(PurchaseOrderItem.product_id, Product.id))
         .where(
           and(
             eq(PurchaseOrder.tenant_id, ctx.tenantId),
             isNull(PurchaseOrder.deletedAt),
-            poLocationCond
-          )
+            poLocationCond,
+          ),
         )
         .groupBy(PurchaseOrderItem.product_id, Product.name)
         .orderBy(desc(sql`COALESCE(SUM(${PurchaseOrderItem.qty}), 0)`))
@@ -250,8 +343,8 @@ export const dashboardData = authedProcedure
             stockLocationCond,
             isNotNull(Stock.minimumStockLevel),
             lte(Stock.qty, sql`${Stock.minimumStockLevel}`),
-            lt(Stock.qty, sql`${Stock.minimumStockLevel} * 0.5`)
-          )
+            lt(Stock.qty, sql`${Stock.minimumStockLevel} * 0.5`),
+          ),
         )
         .orderBy(asc(Stock.qty))
         .limit(5),
@@ -276,8 +369,8 @@ export const dashboardData = authedProcedure
             stockLocationCond,
             isNotNull(Stock.minimumStockLevel),
             lte(Stock.qty, sql`${Stock.minimumStockLevel}`),
-            gte(Stock.qty, sql`${Stock.minimumStockLevel} * 0.5`)
-          )
+            gte(Stock.qty, sql`${Stock.minimumStockLevel} * 0.5`),
+          ),
         )
         .orderBy(asc(Stock.qty))
         .limit(5),
@@ -291,31 +384,32 @@ export const dashboardData = authedProcedure
               totalValue: sql<number>`COALESCE(SUM(
                 ${Stock.qty} * ${ProductVersion.costPrice}
                 / COALESCE(${ProductUnitConversion.conversion_factor}, 1)
-              ), 0)`.as(
-                "total_value"
-              ),
+              ), 0)`.as("total_value"),
             })
             .from(Stock)
             .innerJoin(Product, eq(Stock.productId, Product.id))
             .innerJoin(Location, eq(Stock.location_id, Location.id))
             .leftJoin(
               ProductVersion,
-              eq(Product.activeVersionId, ProductVersion.id)
+              eq(Product.activeVersionId, ProductVersion.id),
             )
             .leftJoin(
               ProductUnitConversion,
               and(
                 eq(ProductUnitConversion.product_id, Product.id),
-                eq(ProductUnitConversion.unit_name, sql`${ProductVersion.costPriceUnit}`)
-              )
+                eq(
+                  ProductUnitConversion.unit_name,
+                  sql`${ProductVersion.costPriceUnit}`,
+                ),
+              ),
             )
             .where(
               and(
                 eq(Stock.tenant_id, ctx.tenantId),
                 isNull(Location.deletedAt),
                 isNull(Stock.deletedAt),
-                stockLocationCond
-              )
+                stockLocationCond,
+              ),
             )
         : Promise.resolve(null),
     ]);
@@ -327,20 +421,20 @@ export const dashboardData = authedProcedure
 
     const totalItemsGrowth = calculateGrowthFromCounts(
       productCurrent[0]!.value,
-      productPrevious[0]!.value
+      productPrevious[0]!.value,
     );
     const activeSuppliersGrowth = calculateGrowthFromCounts(
       supplierCurrent[0]!.value,
-      supplierPrevious[0]!.value
+      supplierPrevious[0]!.value,
     );
     const totalOrdersGrowth = calculateGrowthFromCounts(
       orderCurrent[0]!.value,
-      orderPrevious[0]!.value
+      orderPrevious[0]!.value,
     );
 
     // Build monthly orders with zero-fill for months without data
     const monthlyOrdersMap = new Map(
-      monthlyOrders.map((row) => [row.month, row.orders])
+      monthlyOrders.map((row) => [row.month, row.orders]),
     );
     const monthlyOrdersResult: Array<{ month: string; orders: number }> = [];
     for (let i = 5; i >= 0; i--) {
@@ -358,7 +452,7 @@ export const dashboardData = authedProcedure
     // Build category distribution with top 5 + "Other"
     const stockTotal = categoryDistribution.reduce(
       (sum, row) => sum + row.value,
-      0
+      0,
     );
     let categoryResult: Array<{
       name: string;
@@ -417,8 +511,8 @@ export const dashboardData = authedProcedure
             isNull(Location.deletedAt),
             isNull(Stock.deletedAt),
             stockLocationCond,
-            sql`${Stock.productId} IN ${topItemProductIds}`
-          )
+            sql`${Stock.productId} IN ${topItemProductIds}`,
+          ),
         );
 
       stocksForTopItems.forEach((s) => {
@@ -446,8 +540,8 @@ export const dashboardData = authedProcedure
     // Extract valuation if applicable
     let orderValue: number | undefined;
     if (includeValuation && valuationResult) {
-      orderValue = (valuationResult as Array<{ totalValue: number }>)[0]
-        ?.totalValue ?? 0;
+      orderValue =
+        (valuationResult as Array<{ totalValue: number }>)[0]?.totalValue ?? 0;
     }
 
     // The valuation KPI is derived from internal cost prices, so it's
@@ -457,9 +551,13 @@ export const dashboardData = authedProcedure
 
     // Resolve display units for alert items
     const allAlertItems = [...criticalAlerts, ...warningAlerts];
-    const alertProductIds = [...new Set(
-      allAlertItems.map((a) => a.productId).filter((id): id is string => id != null)
-    )];
+    const alertProductIds = [
+      ...new Set(
+        allAlertItems
+          .map((a) => a.productId)
+          .filter((id): id is string => id != null),
+      ),
+    ];
 
     let alertUnitMap = new Map<string, { unitName: string; factor: number }>();
     let alertBaseUnitMap = new Map<string, string>();
@@ -485,7 +583,11 @@ export const dashboardData = authedProcedure
       }
     }
 
-    const resolveAlertUnit = (item: { productId: string | null; qty: number; display_unit: string | null }) => {
+    const resolveAlertUnit = (item: {
+      productId: string | null;
+      qty: number;
+      display_unit: string | null;
+    }) => {
       const pid = item.productId || "";
       const du = item.display_unit;
       if (du) {

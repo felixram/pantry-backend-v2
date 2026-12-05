@@ -1,10 +1,17 @@
-import { boolean, index, integer, pgTable, unique, uuid } from "drizzle-orm/pg-core"
-import { id, createdAt, updatedAt } from "../schemaHelpers.ts"
-import { Tenant } from "./tenant.ts"
-import { Location } from "./location.ts"
-import { Category } from "./category.ts"
-import { Product } from "./product.ts"
-import { relations } from "drizzle-orm"
+import {
+  boolean,
+  index,
+  integer,
+  pgTable,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { id, createdAt, updatedAt } from "../schemaHelpers.ts";
+import { Tenant } from "./tenant.ts";
+import { Location } from "./location.ts";
+import { Category } from "./category.ts";
+import { Product } from "./product.ts";
+import { relations } from "drizzle-orm";
 
 export const CountSortOrder = pgTable(
   "count_sort_order",
@@ -34,8 +41,8 @@ export const CountSortOrder = pgTable(
     index().on(t.tenant_id, t.location_id),
     index().on(t.category_id),
     index().on(t.product_id),
-  ]
-)
+  ],
+);
 
 export const countSortOrderRelations = relations(CountSortOrder, ({ one }) => ({
   tenant: one(Tenant, {
@@ -54,4 +61,4 @@ export const countSortOrderRelations = relations(CountSortOrder, ({ one }) => ({
     fields: [CountSortOrder.product_id],
     references: [Product.id],
   }),
-}))
+}));

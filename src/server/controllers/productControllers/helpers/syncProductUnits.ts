@@ -76,10 +76,15 @@ export async function syncProductUnits(
   // unit currently means, and to detect an actual base reassignment — before
   // the delete below wipes it.
   const existingConversions = await tx.query.ProductUnitConversion.findMany({
-    where: and(eq(ProductUnitConversion.product_id, productId), eq(ProductUnitConversion.tenant_id, tenantId)),
+    where: and(
+      eq(ProductUnitConversion.product_id, productId),
+      eq(ProductUnitConversion.tenant_id, tenantId),
+    ),
     columns: { unit_name: true, is_base_unit: true },
   });
-  const oldBaseUnitName = existingConversions.find((c) => c.is_base_unit)?.unit_name;
+  const oldBaseUnitName = existingConversions.find(
+    (c) => c.is_base_unit,
+  )?.unit_name;
 
   // Tenant-scoped: upsertConversions.ts (unlike update.ts/deleteConversion.ts,
   // whose callers pre-validate ownership before ever reaching this helper)
@@ -109,16 +114,24 @@ export async function syncProductUnits(
     // disappear out from under it — allUnitPrices() would silently return
     // null (no error) and the product's price would vanish from every list.
     // "Effective" folds in the implicit (null → old base unit) case too.
-    const effectiveCostPriceUnit = version?.costPriceUnit ?? oldBaseUnitName ?? null;
-    const effectiveSellingPriceUnit = version?.sellingPriceUnit ?? oldBaseUnitName ?? null;
+    const effectiveCostPriceUnit =
+      version?.costPriceUnit ?? oldBaseUnitName ?? null;
+    const effectiveSellingPriceUnit =
+      version?.sellingPriceUnit ?? oldBaseUnitName ?? null;
 
-    if (effectiveCostPriceUnit && !newUnitNames.includes(effectiveCostPriceUnit)) {
+    if (
+      effectiveCostPriceUnit &&
+      !newUnitNames.includes(effectiveCostPriceUnit)
+    ) {
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: `Cannot remove unit "${effectiveCostPriceUnit}" — it's currently used as this product's cost price unit${version?.costPriceUnit ? "" : " (implicitly, via the base unit)"}. Change the cost price unit first.`,
       });
     }
-    if (effectiveSellingPriceUnit && !newUnitNames.includes(effectiveSellingPriceUnit)) {
+    if (
+      effectiveSellingPriceUnit &&
+      !newUnitNames.includes(effectiveSellingPriceUnit)
+    ) {
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: `Cannot remove unit "${effectiveSellingPriceUnit}" — it's currently used as this product's selling price unit${version?.sellingPriceUnit ? "" : " (implicitly, via the base unit)"}. Change the selling price unit first.`,
@@ -132,19 +145,36 @@ export async function syncProductUnits(
     // loses base status), so this can never freeze onto a removed unit.
     // In-place update, no new ProductVersion row: the price number itself
     // isn't changing, only a previously-implicit label becomes explicit.
-    if (oldBaseUnitName && newBaseUnitName && oldBaseUnitName !== newBaseUnitName) {
-      const versionFreeze: { costPriceUnit?: string; sellingPriceUnit?: string } = {};
-      if (!version?.costPriceUnit) versionFreeze.costPriceUnit = oldBaseUnitName;
-      if (!version?.sellingPriceUnit) versionFreeze.sellingPriceUnit = oldBaseUnitName;
+    if (
+      oldBaseUnitName &&
+      newBaseUnitName &&
+      oldBaseUnitName !== newBaseUnitName
+    ) {
+      const versionFreeze: {
+        costPriceUnit?: string;
+        sellingPriceUnit?: string;
+      } = {};
+      if (!version?.costPriceUnit)
+        versionFreeze.costPriceUnit = oldBaseUnitName;
+      if (!version?.sellingPriceUnit)
+        versionFreeze.sellingPriceUnit = oldBaseUnitName;
       if (Object.keys(versionFreeze).length > 0) {
-        await tx.update(ProductVersion).set(versionFreeze).where(eq(ProductVersion.id, product.activeVersionId));
+        await tx
+          .update(ProductVersion)
+          .set(versionFreeze)
+          .where(eq(ProductVersion.id, product.activeVersionId));
       }
     }
   }
 
   await tx
     .delete(ProductUnitConversion)
-    .where(and(eq(ProductUnitConversion.product_id, productId), eq(ProductUnitConversion.tenant_id, tenantId)));
+    .where(
+      and(
+        eq(ProductUnitConversion.product_id, productId),
+        eq(ProductUnitConversion.tenant_id, tenantId),
+      ),
+    );
 
   if (normalized.length > 0) {
     await tx.insert(ProductUnitConversion).values(
@@ -159,7 +189,10 @@ export async function syncProductUnits(
     );
   }
 
-  await tx.update(Product).set({ unit: newUnitNames }).where(and(eq(Product.id, productId), eq(Product.tenant_id, tenantId)));
+  await tx
+    .update(Product)
+    .set({ unit: newUnitNames })
+    .where(and(eq(Product.id, productId), eq(Product.tenant_id, tenantId)));
 
   // Stale Stock.display_unit values (referencing a unit that no longer
   // exists for this product) get cleared rather than left dangling — every
@@ -168,7 +201,9 @@ export async function syncProductUnits(
     await tx
       .update(Stock)
       .set({ display_unit: null })
-      .where(and(eq(Stock.productId, productId), isNotNull(Stock.display_unit)));
+      .where(
+        and(eq(Stock.productId, productId), isNotNull(Stock.display_unit)),
+      );
   } else {
     await tx
       .update(Stock)

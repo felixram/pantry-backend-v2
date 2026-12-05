@@ -1,9 +1,9 @@
-import { index, pgTable, text, uuid } from "drizzle-orm/pg-core"
-import { createdAt, id } from "../schemaHelpers.ts"
-import { Location } from "./location.ts"
-import { Tenant } from "./tenant.ts"
-import { User } from "./users.ts"
-import { relations } from "drizzle-orm"
+import { index, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { createdAt, id } from "../schemaHelpers.ts";
+import { Location } from "./location.ts";
+import { Tenant } from "./tenant.ts";
+import { User } from "./users.ts";
+import { relations } from "drizzle-orm";
 
 export const LocationAudit = pgTable(
   "location_audit",
@@ -31,7 +31,7 @@ export const LocationAudit = pgTable(
     index().on(locationAudit.tenant_id),
     index().on(locationAudit.createdAt),
   ],
-)
+);
 
 export const LocationAuditRelations = relations(LocationAudit, ({ one }) => ({
   location: one(Location, {
@@ -46,4 +46,4 @@ export const LocationAuditRelations = relations(LocationAudit, ({ one }) => ({
     fields: [LocationAudit.tenant_id],
     references: [Tenant.id],
   }),
-}))
+}));

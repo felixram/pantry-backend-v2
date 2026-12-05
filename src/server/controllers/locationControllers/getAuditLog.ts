@@ -10,22 +10,38 @@ export const getLocationAuditLogProcedure = authedProcedure
     z.object({
       limit: z.number().min(1).max(100).default(20),
       offset: z.number().min(0).default(0),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant context required" });
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Tenant context required",
+      });
     }
 
     // MANAGER/USER only see audit entries for their own location; ADMIN sees all.
-    const scopedLocationId = getLocationFilter(ctx.user, ctx.userLocationId, undefined);
+    const scopedLocationId = getLocationFilter(
+      ctx.user,
+      ctx.userLocationId,
+      undefined,
+    );
 
     const logs = await ctx.db.query.LocationAudit.findMany({
       where: and(
         eq(LocationAudit.tenant_id, ctx.tenantId),
-        scopedLocationId ? eq(LocationAudit.locationId, scopedLocationId) : undefined
+        scopedLocationId
+          ? eq(LocationAudit.locationId, scopedLocationId)
+          : undefined,
       ),
-      columns: { id: true, locationId: true, locationName: true, action: true, reason: true, createdAt: true },
+      columns: {
+        id: true,
+        locationId: true,
+        locationName: true,
+        action: true,
+        reason: true,
+        createdAt: true,
+      },
       with: { user: { columns: { name: true } } },
       orderBy: desc(LocationAudit.createdAt),
       limit: input.limit,

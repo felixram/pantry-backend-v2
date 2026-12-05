@@ -13,7 +13,10 @@ export const generateMagicLink = authedMutation
   .input(z.object({ userId: z.string().uuid() }))
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant context required" });
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Tenant context required",
+      });
     }
 
     // Only ADMIN and MANAGER can generate magic links
@@ -45,10 +48,14 @@ export const generateMagicLink = authedMutation
     }
 
     // MANAGER can only generate magic links for users at their location
-    if (ctx.user!.role === ROLES.manager && user.location_id !== ctx.userLocationId) {
+    if (
+      ctx.user!.role === ROLES.manager &&
+      user.location_id !== ctx.userLocationId
+    ) {
       throw new TRPCError({
         code: "FORBIDDEN",
-        message: "Managers can only generate magic links for users at their location",
+        message:
+          "Managers can only generate magic links for users at their location",
       });
     }
 
@@ -75,5 +82,10 @@ export const generateMagicLink = authedMutation
       tenantId: ctx.tenantId,
     });
 
-    return { magicLink, userId: user.id, expiresIn: "24h", emailSent: emailResult.success };
+    return {
+      magicLink,
+      userId: user.id,
+      expiresIn: "24h",
+      emailSent: emailResult.success,
+    };
   });

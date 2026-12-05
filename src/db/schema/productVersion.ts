@@ -1,7 +1,7 @@
-import { integer, pgTable, real, text, uuid } from "drizzle-orm/pg-core"
-import { Product } from "./product.ts"
-import { createdAt, id } from "../schemaHelpers.ts"
-import { relations } from "drizzle-orm"
+import { integer, pgTable, real, text, uuid } from "drizzle-orm/pg-core";
+import { Product } from "./product.ts";
+import { createdAt, id } from "../schemaHelpers.ts";
+import { relations } from "drizzle-orm";
 
 export const ProductVersion = pgTable("product_version", {
   id,
@@ -13,7 +13,7 @@ export const ProductVersion = pgTable("product_version", {
   sellingPriceUnit: text(),
   description: text(),
   createdAt,
-})
+});
 
 export const productVersionRelationships = relations(
   ProductVersion,
@@ -22,5 +22,5 @@ export const productVersionRelationships = relations(
       references: [Product.id],
       fields: [ProductVersion.productId],
     }),
-  })
-)
+  }),
+);

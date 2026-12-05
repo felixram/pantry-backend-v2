@@ -18,9 +18,9 @@ import {
   updateInvoiceMatchProcedure,
   suggestOpenPOProcedure,
   checkDuplicateInvoiceNumberProcedure,
-} from "../../controllers/invoiceController/index.ts"
+} from "../../controllers/invoiceController/index.ts";
 
-import { t } from "../../trpc.ts"
+import { t } from "../../trpc.ts";
 
 export const invoiceRouter = t.router({
   getAll: getAllInvoicesProcedure,
@@ -42,4 +42,4 @@ export const invoiceRouter = t.router({
   updateMatch: updateInvoiceMatchProcedure,
   suggestOpenPO: suggestOpenPOProcedure,
   checkDuplicates: checkDuplicateInvoiceNumberProcedure,
-})
+});

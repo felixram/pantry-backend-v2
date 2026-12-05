@@ -1,15 +1,15 @@
-import { and, eq, inArray, isNull } from "drizzle-orm"
-import { Invoice } from "../../../db/schema/invoice.ts"
-import { InvoiceItem } from "../../../db/schema/invoiceItem.ts"
-import { Product } from "../../../db/schema/product.ts"
-import { PurchaseOrder } from "../../../db/schema/purchaseOrder.ts"
-import { Supplier } from "../../../db/schema/supplier.ts"
-import { INVOICE_STATUS } from "../../../types/invoice.ts"
-import { adminMutation } from "../../trpc.ts"
-import { z } from "zod"
-import { TRPCError } from "@trpc/server"
-import { lineTotalWithDiscount } from "../../../utils/discountMath.ts"
-import { resolveInvoiceCurrency } from "../../../utils/resolveCurrency.ts"
+import { and, eq, inArray, isNull } from "drizzle-orm";
+import { Invoice } from "../../../db/schema/invoice.ts";
+import { InvoiceItem } from "../../../db/schema/invoiceItem.ts";
+import { Product } from "../../../db/schema/product.ts";
+import { PurchaseOrder } from "../../../db/schema/purchaseOrder.ts";
+import { Supplier } from "../../../db/schema/supplier.ts";
+import { INVOICE_STATUS } from "../../../types/invoice.ts";
+import { adminMutation } from "../../trpc.ts";
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import { lineTotalWithDiscount } from "../../../utils/discountMath.ts";
+import { resolveInvoiceCurrency } from "../../../utils/resolveCurrency.ts";
 
 const manualItemSchema = z.object({
   description: z.string().min(1, "Description is required"),
@@ -21,7 +21,7 @@ const manualItemSchema = z.object({
   taxable: z.boolean().default(true),
   taxAmount: z.number().optional(),
   productId: z.string().uuid().optional(),
-})
+});
 
 const newSupplierSchema = z.object({
   name: z.string().min(1),
@@ -30,7 +30,7 @@ const newSupplierSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   supplier_type: z.enum(["PRIMARY", "SECONDARY"]).optional().default("PRIMARY"),
-})
+});
 
 /**
  * Manual-entry fallback for an invoice whose AI extraction keeps failing.
@@ -53,14 +53,19 @@ export const manualEntryInvoiceProcedure = adminMutation
       subtotal: z.number().optional(),
       taxAmount: z.number().optional(),
       total: z.number().optional(),
-      items: z.array(manualItemSchema).min(1, "At least one line item is required"),
+      items: z
+        .array(manualItemSchema)
+        .min(1, "At least one line item is required"),
     }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant context required" })
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Tenant context required",
+      });
     }
-    const tenantId = ctx.tenantId
+    const tenantId = ctx.tenantId;
 
     const invoice = await ctx.db.query.Invoice.findFirst({
       where: and(
@@ -68,36 +73,46 @@ export const manualEntryInvoiceProcedure = adminMutation
         eq(Invoice.tenant_id, tenantId),
         isNull(Invoice.deletedAt),
       ),
-    })
+    });
 
     if (!invoice) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "Invoice not found" })
+      throw new TRPCError({ code: "NOT_FOUND", message: "Invoice not found" });
     }
 
     if (invoice.status !== INVOICE_STATUS.failed) {
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: "Only failed invoices can be entered manually",
-      })
+      });
     }
 
     // Validate every referenced product belongs to this tenant — same guard
     // as updateItemMatch.ts, since these ids flow into confirmInvoice.ts's
     // stock writes.
-    const productIds = [...new Set(input.items.map((i) => i.productId).filter((id): id is string => !!id))]
+    const productIds = [
+      ...new Set(
+        input.items.map((i) => i.productId).filter((id): id is string => !!id),
+      ),
+    ];
     if (productIds.length > 0) {
       const owned = await ctx.db
         .select({ id: Product.id })
         .from(Product)
-        .where(and(inArray(Product.id, productIds), eq(Product.tenant_id, tenantId)))
+        .where(
+          and(inArray(Product.id, productIds), eq(Product.tenant_id, tenantId)),
+        );
       if (owned.length !== productIds.length) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "One or more products not found" })
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "One or more products not found",
+        });
       }
     }
 
     return await ctx.db.transaction(async (tx) => {
       // Resolve supplier: existing (ownership-checked), or newly created.
-      let matchedSupplierId: string | null = invoice.matched_supplier_id ?? null
+      let matchedSupplierId: string | null =
+        invoice.matched_supplier_id ?? null;
 
       if (input.supplierId) {
         const supplier = await tx.query.Supplier.findFirst({
@@ -107,13 +122,16 @@ export const manualEntryInvoiceProcedure = adminMutation
             isNull(Supplier.deletedAt),
           ),
           columns: { id: true },
-        })
+        });
         if (!supplier) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "Supplier not found" })
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Supplier not found",
+          });
         }
-        matchedSupplierId = supplier.id
+        matchedSupplierId = supplier.id;
       } else if (input.supplierId === null) {
-        matchedSupplierId = null
+        matchedSupplierId = null;
       } else if (input.newSupplier) {
         const [created] = await tx
           .insert(Supplier)
@@ -126,12 +144,13 @@ export const manualEntryInvoiceProcedure = adminMutation
             supplier_type: input.newSupplier.supplier_type,
             tenant_id: tenantId,
           })
-          .returning({ id: Supplier.id })
-        matchedSupplierId = created!.id
+          .returning({ id: Supplier.id });
+        matchedSupplierId = created!.id;
       }
 
       // Resolve PO: existing (ownership-checked), cleared, or left as-is.
-      let matchedPurchaseOrderId: string | null = invoice.matched_purchase_order_id ?? null
+      let matchedPurchaseOrderId: string | null =
+        invoice.matched_purchase_order_id ?? null;
       if (input.purchaseOrderId) {
         const po = await tx.query.PurchaseOrder.findFirst({
           where: and(
@@ -139,17 +158,22 @@ export const manualEntryInvoiceProcedure = adminMutation
             eq(PurchaseOrder.tenant_id, tenantId),
           ),
           columns: { id: true },
-        })
+        });
         if (!po) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "Purchase order not found" })
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Purchase order not found",
+          });
         }
-        matchedPurchaseOrderId = po.id
+        matchedPurchaseOrderId = po.id;
       } else if (input.purchaseOrderId === null) {
-        matchedPurchaseOrderId = null
+        matchedPurchaseOrderId = null;
       }
 
       // Replace any partial items left by a prior failed run.
-      await tx.delete(InvoiceItem).where(eq(InvoiceItem.invoice_id, input.invoiceId))
+      await tx
+        .delete(InvoiceItem)
+        .where(eq(InvoiceItem.invoice_id, input.invoiceId));
 
       await tx.insert(InvoiceItem).values(
         input.items.map((item) => ({
@@ -160,20 +184,24 @@ export const manualEntryInvoiceProcedure = adminMutation
           extracted_unit_price: item.unitPrice,
           extracted_unit: item.unit || null,
           extracted_discount_percent: item.discountPercent ?? null,
-          extracted_line_total: lineTotalWithDiscount(item.qty, item.unitPrice, item.discountPercent ?? 0),
+          extracted_line_total: lineTotalWithDiscount(
+            item.qty,
+            item.unitPrice,
+            item.discountPercent ?? 0,
+          ),
           is_taxable: item.taxable,
           extracted_tax_amount: item.taxAmount ?? null,
           matched_product_id: null,
           confirmed_product_id: item.productId ?? null,
           match_method: item.productId ? "manual" : null,
         })),
-      )
+      );
 
       const currency = await resolveInvoiceCurrency(
         tenantId,
         input.currency ?? invoice.currency,
         matchedSupplierId,
-      )
+      );
 
       await tx
         .update(Invoice)
@@ -191,8 +219,10 @@ export const manualEntryInvoiceProcedure = adminMutation
           manual_entry: true,
           status: INVOICE_STATUS.review,
         })
-        .where(and(eq(Invoice.id, input.invoiceId), eq(Invoice.tenant_id, tenantId)))
+        .where(
+          and(eq(Invoice.id, input.invoiceId), eq(Invoice.tenant_id, tenantId)),
+        );
 
-      return { message: "Invoice ready for review" }
-    })
-  })
+      return { message: "Invoice ready for review" };
+    });
+  });

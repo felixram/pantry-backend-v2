@@ -25,7 +25,7 @@ export const addPurchaseOrderItem = authedMutation
       unit_price: z.number().nonnegative(),
       unit: z.string().optional(),
       reason: z.string().optional(),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -38,7 +38,10 @@ export const addPurchaseOrderItem = authedMutation
     return await ctx.db.transaction(async (tx) => {
       // 1. Get the purchase order
       const purchaseOrder = await tx.query.PurchaseOrder.findFirst({
-        where: and(eq(PurchaseOrder.id, input.purchaseOrderId), eq(PurchaseOrder.tenant_id, ctx.tenantId!)),
+        where: and(
+          eq(PurchaseOrder.id, input.purchaseOrderId),
+          eq(PurchaseOrder.tenant_id, ctx.tenantId!),
+        ),
         with: {
           purchaseOrderItems: {
             where: isNull(PurchaseOrderItem.deletedAt),
@@ -55,7 +58,11 @@ export const addPurchaseOrderItem = authedMutation
 
       // 1.1. Validate location access for location-scoped users
       if (purchaseOrder.destination_location_id) {
-        validateLocationAccess(ctx.user!, ctx.userLocationId, purchaseOrder.destination_location_id);
+        validateLocationAccess(
+          ctx.user!,
+          ctx.userLocationId,
+          purchaseOrder.destination_location_id,
+        );
       }
 
       // 2. Check permissions
@@ -63,8 +70,11 @@ export const addPurchaseOrderItem = authedMutation
 
       // Check if elevated role is editing an unlocked APPROVED PO
       const isUnlockedEdit = canEditUnlockedPO(
-        { status: purchaseOrder.status, is_unlocked: purchaseOrder.is_unlocked },
-        userRole
+        {
+          status: purchaseOrder.status,
+          is_unlocked: purchaseOrder.is_unlocked,
+        },
+        userRole,
       );
 
       // If not an unlocked edit, apply normal permission rules
@@ -77,16 +87,15 @@ export const addPurchaseOrderItem = authedMutation
         }
 
         // 2.1. Validate permission to edit items using permission matrix
-        validatePermission(
-          userRole,
-          purchaseOrder.status,
-          "edit_items"
-        );
+        validatePermission(userRole, purchaseOrder.status, "edit_items");
       }
 
       // 3. Verify product exists
       const product = await tx.query.Product.findFirst({
-        where: and(eq(Product.id, input.product_id), eq(Product.tenant_id, ctx.tenantId!)),
+        where: and(
+          eq(Product.id, input.product_id),
+          eq(Product.tenant_id, ctx.tenantId!),
+        ),
       });
 
       if (!product) {
@@ -102,12 +111,12 @@ export const addPurchaseOrderItem = authedMutation
         tx,
         input.product_id,
         ctx.tenantId!,
-        input.unit
+        input.unit,
       );
 
       // 4. Check if product already exists in this PO
       const existingItem = purchaseOrder.purchaseOrderItems.find(
-        (item) => item.product_id === input.product_id
+        (item) => item.product_id === input.product_id,
       );
 
       if (existingItem) {

@@ -22,7 +22,7 @@ export const purchaseOrderSummary = strictAdminProcedure
       date_to: z.string().datetime().optional(),
       limit: z.number().min(1).max(500).default(100),
       offset: z.number().min(0).default(0),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -36,7 +36,7 @@ export const purchaseOrderSummary = strictAdminProcedure
     const locationFilter = getLocationFilter(
       ctx.user!,
       ctx.userLocationId,
-      input.location_id
+      input.location_id,
     );
 
     // Always filter by tenant
@@ -52,7 +52,9 @@ export const purchaseOrderSummary = strictAdminProcedure
 
     // Enforce location filter (user's location or requested location)
     if (locationFilter) {
-      conditions.push(eq(PurchaseOrder.destination_location_id, locationFilter));
+      conditions.push(
+        eq(PurchaseOrder.destination_location_id, locationFilter),
+      );
     }
 
     if (input.date_from) {
@@ -81,7 +83,9 @@ export const purchaseOrderSummary = strictAdminProcedure
       .groupBy(PurchaseOrder.currency);
 
     const availableCurrencies = [
-      ...new Set(currencyBreakdown.map((r) => r.currency || tenantDefaultCurrency)),
+      ...new Set(
+        currencyBreakdown.map((r) => r.currency || tenantDefaultCurrency),
+      ),
     ].sort();
     const excludedCount = currencyBreakdown
       .filter((r) => (r.currency || tenantDefaultCurrency) !== selectedCurrency)
@@ -89,7 +93,10 @@ export const purchaseOrderSummary = strictAdminProcedure
 
     const currencyCondition =
       selectedCurrency === tenantDefaultCurrency
-        ? or(eq(PurchaseOrder.currency, selectedCurrency), isNull(PurchaseOrder.currency))!
+        ? or(
+            eq(PurchaseOrder.currency, selectedCurrency),
+            isNull(PurchaseOrder.currency),
+          )!
         : eq(PurchaseOrder.currency, selectedCurrency);
     conditions.push(currencyCondition);
 
@@ -107,7 +114,15 @@ export const purchaseOrderSummary = strictAdminProcedure
 
     // Calculate totals
     const byStatus: Record<string, number> = {};
-    const bySupplier: Record<string, { supplier_name: string; status: string; order_count: number; total_value: number }> = {};
+    const bySupplier: Record<
+      string,
+      {
+        supplier_name: string;
+        status: string;
+        order_count: number;
+        total_value: number;
+      }
+    > = {};
     let totalValue = 0;
 
     for (const order of orders) {

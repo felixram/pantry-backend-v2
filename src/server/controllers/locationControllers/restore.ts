@@ -27,19 +27,28 @@ export const restoreLocationProcedure = adminMutation
     }
 
     const location = await ctx.db.query.Location.findFirst({
-      where: and(eq(Location.id, input.id), eq(Location.tenant_id, ctx.tenantId), isNotNull(Location.deletedAt)),
+      where: and(
+        eq(Location.id, input.id),
+        eq(Location.tenant_id, ctx.tenantId),
+        isNotNull(Location.deletedAt),
+      ),
       columns: { id: true, name: true },
     });
 
     if (!location) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "Deleted location not found." });
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Deleted location not found.",
+      });
     }
 
     await ctx.db.transaction(async (tx) => {
       await tx
         .update(Location)
         .set({ active: true, deletedAt: null, deletedBy: null })
-        .where(and(eq(Location.id, input.id), eq(Location.tenant_id, ctx.tenantId!)));
+        .where(
+          and(eq(Location.id, input.id), eq(Location.tenant_id, ctx.tenantId!)),
+        );
 
       await tx.insert(LocationAudit).values({
         locationId: location.id,

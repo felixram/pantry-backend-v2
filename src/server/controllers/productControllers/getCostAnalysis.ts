@@ -16,7 +16,10 @@ export const getProductCostAnalysis = adminProcedure
     // Validate product exists — tenant-scoped, otherwise any admin/manager
     // could pull another tenant's cost analysis by product id alone.
     const product = await ctx.db.query.Product.findFirst({
-      where: and(eq(Product.id, input.product_id), eq(Product.tenant_id, ctx.tenantId!)),
+      where: and(
+        eq(Product.id, input.product_id),
+        eq(Product.tenant_id, ctx.tenantId!),
+      ),
       with: {
         version: true,
       },
@@ -47,7 +50,7 @@ export const getProductCostAnalysis = adminProcedure
     // Warn if we hit the limit (indicates very large version history)
     if (allVersions.length === VERSION_LIMIT) {
       console.warn(
-        `Product ${input.product_id} has ${VERSION_LIMIT}+ versions, cost analysis may be incomplete`
+        `Product ${input.product_id} has ${VERSION_LIMIT}+ versions, cost analysis may be incomplete`,
       );
     }
 

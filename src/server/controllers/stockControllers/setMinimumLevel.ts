@@ -13,7 +13,7 @@ export const setMinimumLevel = adminMutation
       stock_id: z.string(),
       minimumStockLevel: z.number().nonnegative(),
       unit_name: z.string().optional(),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -24,7 +24,10 @@ export const setMinimumLevel = adminMutation
     }
 
     const stock = await ctx.db.query.Stock.findFirst({
-      where: and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId)),
+      where: and(
+        eq(Stock.id, input.stock_id),
+        eq(Stock.tenant_id, ctx.tenantId),
+      ),
     });
 
     if (!stock) {
@@ -37,15 +40,20 @@ export const setMinimumLevel = adminMutation
     if (stock.deletedAt) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "Cannot set minimum level on archived stock. Restore it first.",
+        message:
+          "Cannot set minimum level on archived stock. Restore it first.",
       });
     }
 
     // MANAGER can only set minimum levels for stock in their location
-    if (ctx.user!.role === ROLES.manager && stock.location_id !== ctx.userLocationId) {
+    if (
+      ctx.user!.role === ROLES.manager &&
+      stock.location_id !== ctx.userLocationId
+    ) {
       throw new TRPCError({
         code: "FORBIDDEN",
-        message: "Managers can only set minimum levels for stock in their location",
+        message:
+          "Managers can only set minimum levels for stock in their location",
       });
     }
 
@@ -74,9 +82,12 @@ export const setMinimumLevel = adminMutation
       .update(Stock)
       .set({
         minimumStockLevel: baseMinimum,
-        display_unit: input.unit_name && conversionFactor !== 1 ? input.unit_name : null,
+        display_unit:
+          input.unit_name && conversionFactor !== 1 ? input.unit_name : null,
       })
-      .where(and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId)));
+      .where(
+        and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId)),
+      );
 
     return {
       message: "Minimum stock level updated successfully",

@@ -41,8 +41,8 @@ export async function purgeExpiredDeletedProducts(database: typeof db = db) {
         isNotNull(Product.deletedAt),
         lt(Product.deletedAt, cutoff),
         eq(Tenant.is_demo, false),
-        isNull(Tenant.deletedAt)
-      )
+        isNull(Tenant.deletedAt),
+      ),
     );
 
   if (candidates.length === 0) {
@@ -68,17 +68,26 @@ export async function purgeExpiredDeletedProducts(database: typeof db = db) {
       .from(ProductAlias)
       .where(inArray(ProductAlias.product_id, candidateIds)),
     database
-      .select({ productId: InvoiceItem.matched_product_id, confirmedProductId: InvoiceItem.confirmed_product_id })
+      .select({
+        productId: InvoiceItem.matched_product_id,
+        confirmedProductId: InvoiceItem.confirmed_product_id,
+      })
       .from(InvoiceItem)
       .where(
-        or(inArray(InvoiceItem.matched_product_id, candidateIds), inArray(InvoiceItem.confirmed_product_id, candidateIds))
+        or(
+          inArray(InvoiceItem.matched_product_id, candidateIds),
+          inArray(InvoiceItem.confirmed_product_id, candidateIds),
+        ),
       ),
   ]);
 
   const referencedIds = new Set<string>();
-  for (const row of stockMovements) if (row.productId) referencedIds.add(row.productId);
-  for (const row of poItems) if (row.productId) referencedIds.add(row.productId);
-  for (const row of aliases) if (row.productId) referencedIds.add(row.productId);
+  for (const row of stockMovements)
+    if (row.productId) referencedIds.add(row.productId);
+  for (const row of poItems)
+    if (row.productId) referencedIds.add(row.productId);
+  for (const row of aliases)
+    if (row.productId) referencedIds.add(row.productId);
   for (const row of invoiceItems) {
     if (row.productId) referencedIds.add(row.productId);
     if (row.confirmedProductId) referencedIds.add(row.confirmedProductId);

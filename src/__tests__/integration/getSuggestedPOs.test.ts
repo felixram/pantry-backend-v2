@@ -1,10 +1,13 @@
-import { describe, it, expect, beforeEach, afterAll } from 'vitest';
-import { db, closeDatabase } from '../../db/index.js';
-import { t } from '../../server/trpc.js';
-import { appRouter } from '../../server/routers/index.js';
-import { InventoryCountSession, INVENTORY_COUNT_STATUS } from '../../db/schema/inventoryCountSession.js';
-import { Stock } from '../../db/schema/stock.js';
-import { ROLES } from '../../types/user.js';
+import { describe, it, expect, beforeEach, afterAll } from "vitest";
+import { db, closeDatabase } from "../../db/index.js";
+import { t } from "../../server/trpc.js";
+import { appRouter } from "../../server/routers/index.js";
+import {
+  InventoryCountSession,
+  INVENTORY_COUNT_STATUS,
+} from "../../db/schema/inventoryCountSession.js";
+import { Stock } from "../../db/schema/stock.js";
+import { ROLES } from "../../types/user.js";
 import {
   clearDatabase,
   getOrCreateTestTenant,
@@ -12,10 +15,14 @@ import {
   createTestLocation,
   createTestSupplier,
   createTestProduct,
-} from '../helpers/testDb.js';
+} from "../helpers/testDb.js";
 
 const createCaller = t.createCallerFactory(appRouter);
-const caller = (user: { id: string; role: string }, tenantId: string, userLocationId: string | null = null) =>
+const caller = (
+  user: { id: string; role: string },
+  tenantId: string,
+  userLocationId: string | null = null,
+) =>
   createCaller({
     req: {} as never,
     res: {} as never,
@@ -29,7 +36,7 @@ const caller = (user: { id: string; role: string }, tenantId: string, userLocati
     isOwner: false,
   });
 
-describe('integration | getSuggestedPOs — projection floor', () => {
+describe("integration | getSuggestedPOs — projection floor", () => {
   beforeEach(async () => {
     await clearDatabase();
   });
@@ -37,13 +44,19 @@ describe('integration | getSuggestedPOs — projection floor', () => {
     await closeDatabase();
   });
 
-  it('never projects below 0, and never suggests ordering more than the par level', async () => {
+  it("never projects below 0, and never suggests ordering more than the par level", async () => {
     const tenantId = await getOrCreateTestTenant();
     const location = await createTestLocation();
     const supplier = await createTestSupplier();
-    const admin = await createTestUser({ role: ROLES.admin, email: 'admin@x.com' });
+    const admin = await createTestUser({
+      role: ROLES.admin,
+      email: "admin@x.com",
+    });
 
-    const product = await createTestProduct({ supplier_id: supplier!.id, unit: ['each'] });
+    const product = await createTestProduct({
+      supplier_id: supplier!.id,
+      unit: ["each"],
+    });
 
     // expectedUsage (20) far exceeds qty (5): raw projection would be -15.
     // Before the fix, rawOrderQty = parLevel - projectedQty = 12 - (-15) = 27,
@@ -64,12 +77,15 @@ describe('integration | getSuggestedPOs — projection floor', () => {
         tenant_id: tenantId,
         location_id: location!.id,
         created_by: admin!.id,
-        week_identifier: '2026-W42',
+        week_identifier: "2026-W42",
         status: INVENTORY_COUNT_STATUS.completed,
       })
       .returning();
 
-    const result = await caller(admin!, tenantId).inventoryCount.getSuggestedPOs({
+    const result = await caller(
+      admin!,
+      tenantId,
+    ).inventoryCount.getSuggestedPOs({
       session_id: session!.id,
       location_id: location!.id,
     });

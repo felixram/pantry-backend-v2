@@ -1,8 +1,8 @@
-import { t } from "../../trpc.ts"
+import { t } from "../../trpc.ts";
 import {
   currentProcedure,
   validateMagicLinkProcedure,
-} from "../../controllers/authControllers/index.ts"
+} from "../../controllers/authControllers/index.ts";
 
 // Auth is Clerk's job now (login/logout/signup/invitations/password reset
 // all happen through Clerk directly). `current` merges the Clerk-resolved
@@ -11,4 +11,4 @@ import {
 export const authRouter = t.router({
   current: currentProcedure,
   validateMagicLink: validateMagicLinkProcedure,
-})
+});

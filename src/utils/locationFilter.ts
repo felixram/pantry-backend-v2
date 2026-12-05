@@ -1,6 +1,6 @@
-import { TRPCError } from "@trpc/server"
-import { ROLES, isLocationScoped } from "../types/user.ts"
-import type { jwtTypes } from "../types/jwtTypes.ts"
+import { TRPCError } from "@trpc/server";
+import { ROLES, isLocationScoped } from "../types/user.ts";
+import type { jwtTypes } from "../types/jwtTypes.ts";
 
 /**
  * Returns location_id to filter by based on user role
@@ -17,11 +17,11 @@ import type { jwtTypes } from "../types/jwtTypes.ts"
 export function getLocationFilter(
   user: jwtTypes | null,
   userLocationId: string | null,
-  requestedLocationId?: string
+  requestedLocationId?: string,
 ): string | undefined {
   // Admin users can see all locations or filter by requested location
   if (user?.role === ROLES.admin) {
-    return requestedLocationId
+    return requestedLocationId;
   }
 
   // Location-scoped users (USER and MANAGER) can only see their assigned location
@@ -31,12 +31,12 @@ export function getLocationFilter(
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "You can only access data from your assigned location",
-      })
+      });
     }
-    return userLocationId || undefined
+    return userLocationId || undefined;
   }
 
-  return undefined
+  return undefined;
 }
 
 /**
@@ -53,11 +53,11 @@ export function getLocationFilter(
 export function validateLocationAccess(
   user: jwtTypes,
   userLocationId: string | null,
-  targetLocationId: string
+  targetLocationId: string,
 ): void {
   // Admins can access any location
   if (user.role === ROLES.admin) {
-    return
+    return;
   }
 
   // Location-scoped users (USER and MANAGER) must access their own location
@@ -66,7 +66,7 @@ export function validateLocationAccess(
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "User location not assigned. Contact administrator.",
-      })
+      });
     }
 
     // Verify they're accessing their own location
@@ -74,7 +74,7 @@ export function validateLocationAccess(
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "You can only create/modify data for your assigned location",
-      })
+      });
     }
   }
 }

@@ -25,12 +25,16 @@ export const createProductProcedure = authedMutation
       category_id: z.string().optional(),
       tax_rate_id: z.string().uuid().nullable().optional(),
       is_tax_exempt: z.boolean().optional(),
-      unitConversions: z.array(z.object({
-        unit_name: z.string(),
-        conversion_factor: z.number().positive(),
-        is_base_unit: z.boolean(),
-        is_purchasable: z.boolean().optional(),
-      })).optional(),
+      unitConversions: z
+        .array(
+          z.object({
+            unit_name: z.string(),
+            conversion_factor: z.number().positive(),
+            is_base_unit: z.boolean(),
+            is_purchasable: z.boolean().optional(),
+          }),
+        )
+        .optional(),
     }),
   )
   .mutation(async ({ ctx, input }) => {
@@ -48,7 +52,10 @@ export const createProductProcedure = authedMutation
         message: `Cost price unit "${input.costPriceUnit}" must be one of the product's units`,
       });
     }
-    if (input.sellingPriceUnit && !input.unit.includes(input.sellingPriceUnit)) {
+    if (
+      input.sellingPriceUnit &&
+      !input.unit.includes(input.sellingPriceUnit)
+    ) {
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: `Selling price unit "${input.sellingPriceUnit}" must be one of the product's units`,
@@ -72,7 +79,10 @@ export const createProductProcedure = authedMutation
         : null,
       input.category_id
         ? ctx.db.query.Category.findFirst({
-            where: and(eq(Category.id, input.category_id), eq(Category.tenant_id, ctx.tenantId)),
+            where: and(
+              eq(Category.id, input.category_id),
+              eq(Category.tenant_id, ctx.tenantId),
+            ),
             columns: { id: true },
           })
         : null,
@@ -142,11 +152,16 @@ export const createProductProcedure = authedMutation
         // at nothing/stale — otherwise a product created with units AND a
         // costPriceUnit together could false-positive-block itself.
         if (newVersion && newProduct) {
-          await tx.update(Product).set({ activeVersionId: newVersion.id }).where(eq(Product.id, newProduct.id));
+          await tx
+            .update(Product)
+            .set({ activeVersionId: newVersion.id })
+            .where(eq(Product.id, newProduct.id));
         }
 
         if (newProduct && input.unit.length > 0) {
-          const conversionsMap = new Map((input.unitConversions ?? []).map((c) => [c.unit_name, c]));
+          const conversionsMap = new Map(
+            (input.unitConversions ?? []).map((c) => [c.unit_name, c]),
+          );
           await syncProductUnits(tx, {
             productId: newProduct.id,
             tenantId: ctx.tenantId!,

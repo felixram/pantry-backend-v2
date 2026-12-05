@@ -2,14 +2,20 @@ import { z } from "zod";
 import { adminProcedure } from "../../trpc.ts";
 import { TRPCError } from "@trpc/server";
 import { and, eq } from "drizzle-orm";
-import { InventoryCountSession, INVENTORY_COUNT_STATUS } from "../../../db/schema/inventoryCountSession.ts";
+import {
+  InventoryCountSession,
+  INVENTORY_COUNT_STATUS,
+} from "../../../db/schema/inventoryCountSession.ts";
 import { isLocationScoped } from "../../../types/user.ts";
 
 export const getCountsForReview = adminProcedure
   .input(z.object({ location_id: z.string().uuid().optional() }).optional())
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant context required" });
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Tenant context required",
+      });
     }
 
     const conditions = [
@@ -19,7 +25,9 @@ export const getCountsForReview = adminProcedure
 
     // Location-scoped users (managers) only see their location
     if (isLocationScoped(ctx.user!.role) && ctx.userLocationId) {
-      conditions.push(eq(InventoryCountSession.location_id, ctx.userLocationId));
+      conditions.push(
+        eq(InventoryCountSession.location_id, ctx.userLocationId),
+      );
     } else if (input?.location_id) {
       conditions.push(eq(InventoryCountSession.location_id, input.location_id));
     }

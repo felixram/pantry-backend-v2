@@ -1,4 +1,12 @@
-import { index, pgTable, text, timestamp, unique, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  index,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
 import { id, createdAt, updatedAt } from "../schemaHelpers.ts";
 import { Location } from "./location.ts";
 import { User } from "./users.ts";
@@ -87,4 +95,3 @@ export const InventoryCountSessionRelations = relations(
     entries: many(InventoryCountEntry),
   }),
 );
-

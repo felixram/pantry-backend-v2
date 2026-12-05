@@ -1,9 +1,9 @@
-import { and, eq, isNull } from "drizzle-orm"
-import { Invoice } from "../../../db/schema/invoice.ts"
-import { authedProcedure } from "../../trpc.ts"
-import { z } from "zod"
-import { TRPCError } from "@trpc/server"
-import { validateLocationAccess } from "../../../utils/locationFilter.ts"
+import { and, eq, isNull } from "drizzle-orm";
+import { Invoice } from "../../../db/schema/invoice.ts";
+import { authedProcedure } from "../../trpc.ts";
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import { validateLocationAccess } from "../../../utils/locationFilter.ts";
 
 export const getInvoiceByIdProcedure = authedProcedure
   .input(z.object({ id: z.string().uuid() }))
@@ -12,14 +12,14 @@ export const getInvoiceByIdProcedure = authedProcedure
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "Tenant context required",
-      })
+      });
     }
 
     const invoice = await ctx.db.query.Invoice.findFirst({
       where: and(
         eq(Invoice.id, input.id),
         eq(Invoice.tenant_id, ctx.tenantId),
-        isNull(Invoice.deletedAt)
+        isNull(Invoice.deletedAt),
       ),
       with: {
         items: {
@@ -48,18 +48,22 @@ export const getInvoiceByIdProcedure = authedProcedure
         },
         reviewedByUser: true,
       },
-    })
+    });
 
     if (!invoice) {
       throw new TRPCError({
         code: "NOT_FOUND",
         message: "Invoice not found",
-      })
+      });
     }
 
     if (invoice.location_id) {
-      validateLocationAccess(ctx.user!, ctx.userLocationId, invoice.location_id)
+      validateLocationAccess(
+        ctx.user!,
+        ctx.userLocationId,
+        invoice.location_id,
+      );
     }
 
-    return invoice
-  })
+    return invoice;
+  });

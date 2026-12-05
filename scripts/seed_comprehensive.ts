@@ -1,4 +1,4 @@
-import { db } from "../src/db/index.ts"
+import { db } from "../src/db/index.ts";
 import {
   Category,
   Location,
@@ -12,16 +12,16 @@ import {
   StockMovement,
   PurchaseOrderAudit,
   POCounter,
-} from "../src/db/schema/index.ts"
-import { eq, and, isNull } from "drizzle-orm"
-import { faker } from "@faker-js/faker"
-import { randomUUID } from "crypto"
-import { hashPassword } from "../src/utils/passwordUtils.ts"
-import { ROLES, STATUS } from "../src/types/user.ts"
-import { ORDER_STATUS } from "../src/types/orders.ts"
+} from "../src/db/schema/index.ts";
+import { eq, and, isNull } from "drizzle-orm";
+import { faker } from "@faker-js/faker";
+import { randomUUID } from "crypto";
+import { hashPassword } from "../src/utils/passwordUtils.ts";
+import { ROLES, STATUS } from "../src/types/user.ts";
+import { ORDER_STATUS } from "../src/types/orders.ts";
 
 async function seedComprehensive() {
-  console.log("🌱 Starting comprehensive database seeding...\n")
+  console.log("🌱 Starting comprehensive database seeding...\n");
 
   try {
     // ============ 1. SEED CATEGORIES ============
@@ -49,7 +49,10 @@ async function seedComprehensive() {
         name: "Kitchen Supplies",
         description: "Commercial kitchen equipment and supplies",
       },
-      { name: "Textiles", description: "Fabrics, linens, and textile products" },
+      {
+        name: "Textiles",
+        description: "Fabrics, linens, and textile products",
+      },
       {
         name: "Automotive Parts",
         description: "Vehicle parts and accessories",
@@ -62,23 +65,23 @@ async function seedComprehensive() {
         name: "Sports Equipment",
         description: "Athletic and sports gear",
       },
-    ]
+    ];
 
-    const categories: Array<{ id: string; name: string }> = []
-    console.log("  📦 Creating categories...")
+    const categories: Array<{ id: string; name: string }> = [];
+    console.log("  📦 Creating categories...");
     for (const cat of categoryNames) {
       // Check if category already exists
       let existingCategory = await db.query.Category.findFirst({
         where: eq(Category.name, cat.name),
-      })
+      });
 
       if (existingCategory) {
         categories.push({
           id: existingCategory.id,
           name: existingCategory.name,
-        })
+        });
       } else {
-        const id = randomUUID()
+        const id = randomUUID();
         await db
           .insert(Category)
           .values({
@@ -86,26 +89,26 @@ async function seedComprehensive() {
             name: cat.name,
             description: cat.description,
           })
-          .onConflictDoNothing()
-        categories.push({ id, name: cat.name })
+          .onConflictDoNothing();
+        categories.push({ id, name: cat.name });
       }
     }
-    console.log(`  ✓ Created ${categories.length} categories\n`)
+    console.log(`  ✓ Created ${categories.length} categories\n`);
 
     // ============ 2. SEED LOCATIONS ============
-    const locations: Array<{ id: string; name: string }> = []
-    console.log("  🏢 Creating locations...")
+    const locations: Array<{ id: string; name: string }> = [];
+    console.log("  🏢 Creating locations...");
 
     // Check if Main Warehouse exists
     const existingMainWarehouse = await db.query.Location.findFirst({
       where: eq(Location.name, "Main Warehouse"),
-    })
+    });
 
     if (existingMainWarehouse) {
-      locations.push(existingMainWarehouse)
-      console.log("  ✓ Found existing Main Warehouse")
+      locations.push(existingMainWarehouse);
+      console.log("  ✓ Found existing Main Warehouse");
     } else {
-      const mainId = randomUUID()
+      const mainId = randomUUID();
       await db
         .insert(Location)
         .values({
@@ -118,8 +121,8 @@ async function seedComprehensive() {
           country: "USA",
           active: true,
         })
-        .onConflictDoNothing()
-      locations.push({ id: mainId, name: "Main Warehouse" })
+        .onConflictDoNothing();
+      locations.push({ id: mainId, name: "Main Warehouse" });
     }
 
     // Additional locations
@@ -141,10 +144,10 @@ async function seedComprehensive() {
         city: "Milwaukee",
         state: "WI",
       },
-    ]
+    ];
 
     for (const loc of additionalLocations) {
-      const id = randomUUID()
+      const id = randomUUID();
       await db
         .insert(Location)
         .values({
@@ -157,17 +160,17 @@ async function seedComprehensive() {
           country: "USA",
           active: true,
         })
-        .onConflictDoNothing()
-      locations.push({ id, name: loc.name })
+        .onConflictDoNothing();
+      locations.push({ id, name: loc.name });
     }
-    console.log(`  ✓ Created ${locations.length} locations\n`)
+    console.log(`  ✓ Created ${locations.length} locations\n`);
 
     // ============ 3. SEED SUPPLIERS ============
-    const suppliers: string[] = []
-    console.log("  🏭 Creating suppliers...")
+    const suppliers: string[] = [];
+    console.log("  🏭 Creating suppliers...");
 
     for (let i = 0; i < 14; i++) {
-      const id = randomUUID()
+      const id = randomUUID();
       await db
         .insert(Supplier)
         .values({
@@ -190,28 +193,27 @@ async function seedComprehensive() {
             2000,
             null,
           ]),
-          notes:
-            i % 3 === 0 ? faker.commerce.productDescription() : null,
+          notes: i % 3 === 0 ? faker.commerce.productDescription() : null,
         })
-        .onConflictDoNothing()
-      suppliers.push(id)
+        .onConflictDoNothing();
+      suppliers.push(id);
     }
-    console.log(`  ✓ Created ${suppliers.length} suppliers\n`)
+    console.log(`  ✓ Created ${suppliers.length} suppliers\n`);
 
     // ============ 4. SEED PRODUCTS ============
     const products: Array<{
-      id: string
-      categoryId: string
-      supplierId: string
-    }> = []
-    console.log("  📦 Creating products...")
+      id: string;
+      categoryId: string;
+      supplierId: string;
+    }> = [];
+    console.log("  📦 Creating products...");
 
-    const units = ["piece", "kg", "liter", "box", "pack", "meter", "set"]
+    const units = ["piece", "kg", "liter", "box", "pack", "meter", "set"];
 
     for (let i = 0; i < 90; i++) {
-      const id = randomUUID()
-      const category = faker.helpers.arrayElement(categories)
-      const supplierId = faker.helpers.arrayElement(suppliers)
+      const id = randomUUID();
+      const category = faker.helpers.arrayElement(categories);
+      const supplierId = faker.helpers.arrayElement(suppliers);
 
       await db
         .insert(Product)
@@ -223,30 +225,30 @@ async function seedComprehensive() {
           supplier_id: supplierId,
           unit: [faker.helpers.arrayElement(units)],
         })
-        .onConflictDoNothing()
+        .onConflictDoNothing();
 
-      products.push({ id, categoryId: category.id, supplierId })
+      products.push({ id, categoryId: category.id, supplierId });
     }
-    console.log(`  ✓ Created ${products.length} products\n`)
+    console.log(`  ✓ Created ${products.length} products\n`);
 
     // ============ 5. SEED PRODUCT VERSIONS ============
-    console.log("  💰 Creating product versions...")
-    let versionCount = 0
+    console.log("  💰 Creating product versions...");
+    let versionCount = 0;
 
     for (const product of products) {
-      const numVersions = faker.helpers.arrayElement([1, 2, 3])
+      const numVersions = faker.helpers.arrayElement([1, 2, 3]);
 
       for (let v = 1; v <= numVersions; v++) {
         const costPrice = faker.number.float({
           min: 5,
           max: 500,
           precision: 0.01,
-        })
+        });
         const markup = faker.number.float({
           min: 1.2,
           max: 2.5,
           precision: 0.1,
-        })
+        });
 
         await db
           .insert(ProductVersion)
@@ -256,23 +258,22 @@ async function seedComprehensive() {
             versionNumber: v,
             costPrice,
             sellingPrice: costPrice * markup,
-            description:
-              v > 1 ? `Price update ${v}` : "Initial pricing",
+            description: v > 1 ? `Price update ${v}` : "Initial pricing",
           })
-          .onConflictDoNothing()
+          .onConflictDoNothing();
 
-        versionCount++
+        versionCount++;
       }
     }
-    console.log(`  ✓ Created ${versionCount} product versions\n`)
+    console.log(`  ✓ Created ${versionCount} product versions\n`);
 
     // ============ 6. SEED USERS ============
-    const users: string[] = []
-    console.log("  👥 Creating users...")
+    const users: string[] = [];
+    console.log("  👥 Creating users...");
 
     // Admin user
-    const adminId = randomUUID()
-    const adminPassword = await hashPassword("admin123")
+    const adminId = randomUUID();
+    const adminPassword = await hashPassword("admin123");
     await db
       .insert(User)
       .values({
@@ -285,9 +286,9 @@ async function seedComprehensive() {
         status: STATUS.active,
         location_id: null,
       })
-      .onConflictDoNothing()
-    users.push(adminId)
-    console.log("  ✓ Created admin user (admin@ventory.com / admin123)")
+      .onConflictDoNothing();
+    users.push(adminId);
+    console.log("  ✓ Created admin user (admin@ventory.com / admin123)");
 
     // Regular users - generate deterministic emails so we can check for duplicates
     const baseEmails = [
@@ -305,25 +306,24 @@ async function seedComprehensive() {
       "julia.thomas@example.com",
       "kevin.jackson@example.com",
       "lucy.martin@example.com",
-    ]
+    ];
 
     for (let i = 0; i < 14; i++) {
-      const email = baseEmails[i]
+      const email = baseEmails[i];
 
       // Check if user already exists by email (excluding deleted users)
       let existingUser = await db.query.User.findFirst({
         where: and(eq(User.email, email), isNull(User.deletedAt)),
-      })
+      });
 
       if (existingUser) {
-        users.push(existingUser.id)
+        users.push(existingUser.id);
       } else {
-        const userId = randomUUID()
-        const firstName = faker.person.firstName()
-        const lastName = faker.person.lastName()
-        const password = await hashPassword("password123")
-        const location =
-          i < 12 ? faker.helpers.arrayElement(locations) : null
+        const userId = randomUUID();
+        const firstName = faker.person.firstName();
+        const lastName = faker.person.lastName();
+        const password = await hashPassword("password123");
+        const location = i < 12 ? faker.helpers.arrayElement(locations) : null;
 
         await db
           .insert(User)
@@ -337,32 +337,30 @@ async function seedComprehensive() {
             status: i < 13 ? STATUS.active : STATUS.inactive,
             location_id: location?.id || null,
           })
-          .onConflictDoNothing()
+          .onConflictDoNothing();
 
-        users.push(userId)
+        users.push(userId);
       }
     }
-    console.log(
-      `  ✓ Created ${users.length} users (password: password123)\n`
-    )
+    console.log(`  ✓ Created ${users.length} users (password: password123)\n`);
 
     // ============ 7. SEED STOCK ============
-    console.log("  📊 Creating stock records...")
-    let stockCount = 0
+    console.log("  📊 Creating stock records...");
+    let stockCount = 0;
 
     for (const product of products) {
-      const numLocations = faker.helpers.arrayElement([3, 4, 5])
+      const numLocations = faker.helpers.arrayElement([3, 4, 5]);
       const selectedLocations = faker.helpers.arrayElements(
         locations,
-        numLocations
-      )
+        numLocations,
+      );
 
       for (const location of selectedLocations) {
-        const qty = faker.number.int({ min: 0, max: 500 })
+        const qty = faker.number.int({ min: 0, max: 500 });
         const minimumStockLevel = faker.number.int({
           min: 10,
           max: 100,
-        })
+        });
 
         await db
           .insert(Stock)
@@ -373,30 +371,30 @@ async function seedComprehensive() {
             qty,
             minimumStockLevel,
           })
-          .onConflictDoNothing()
+          .onConflictDoNothing();
 
-        stockCount++
+        stockCount++;
       }
     }
-    console.log(`  ✓ Created ${stockCount} stock records\n`)
+    console.log(`  ✓ Created ${stockCount} stock records\n`);
 
     // ============ 8. SEED PURCHASE ORDERS ============
     const purchaseOrders: Array<{
-      id: string
-      poNumber: string
-      status: string
-      supplierId: string
-    }> = []
-    console.log("  📝 Creating purchase orders...")
+      id: string;
+      poNumber: string;
+      status: string;
+      supplierId: string;
+    }> = [];
+    console.log("  📝 Creating purchase orders...");
 
-    const currentYear = new Date().getFullYear()
+    const currentYear = new Date().getFullYear();
     await db
       .insert(POCounter)
       .values({
         year: currentYear,
         last_sequence: 0,
       })
-      .onConflictDoNothing()
+      .onConflictDoNothing();
 
     const statuses = [
       ORDER_STATUS.draft,
@@ -406,15 +404,15 @@ async function seedComprehensive() {
       ORDER_STATUS.received,
       ORDER_STATUS.rejected,
       ORDER_STATUS.cancelled,
-    ]
+    ];
 
     for (let i = 1; i <= 28; i++) {
-      const poNumber = `PO-${currentYear}-${String(i).padStart(3, "0")}`
+      const poNumber = `PO-${currentYear}-${String(i).padStart(3, "0")}`;
 
       // Check if PO already exists
       let existingPO = await db.query.PurchaseOrder.findFirst({
         where: eq(PurchaseOrder.po_number, poNumber),
-      })
+      });
 
       if (existingPO) {
         purchaseOrders.push({
@@ -422,12 +420,12 @@ async function seedComprehensive() {
           poNumber: existingPO.po_number,
           status: existingPO.status,
           supplierId: existingPO.supplier_id || "",
-        })
+        });
       } else {
-        const id = randomUUID()
-        const supplierId = faker.helpers.arrayElement(suppliers)
-        const location = faker.helpers.arrayElement(locations)
-        const status = faker.helpers.arrayElement(statuses)
+        const id = randomUUID();
+        const supplierId = faker.helpers.arrayElement(suppliers);
+        const location = faker.helpers.arrayElement(locations);
+        const status = faker.helpers.arrayElement(statuses);
 
         await db
           .insert(PurchaseOrder)
@@ -438,41 +436,38 @@ async function seedComprehensive() {
             destination_location_id: location.id,
             status,
           })
-          .onConflictDoNothing()
+          .onConflictDoNothing();
 
         purchaseOrders.push({
           id,
           poNumber,
           status,
           supplierId,
-        })
+        });
       }
 
       await db
         .update(POCounter)
         .set({ last_sequence: i })
-        .where(eq(POCounter.year, currentYear))
+        .where(eq(POCounter.year, currentYear));
     }
-    console.log(`  ✓ Created ${purchaseOrders.length} purchase orders\n`)
+    console.log(`  ✓ Created ${purchaseOrders.length} purchase orders\n`);
 
     // ============ 9. SEED PURCHASE ORDER ITEMS ============
-    console.log("  📋 Creating purchase order items...")
-    let itemCount = 0
+    console.log("  📋 Creating purchase order items...");
+    let itemCount = 0;
 
     for (const po of purchaseOrders) {
-      const numItems = faker.number.int({ min: 4, max: 7 })
-      const selectedProducts = faker.helpers.arrayElements(
-        products,
-        numItems
-      )
+      const numItems = faker.number.int({ min: 4, max: 7 });
+      const selectedProducts = faker.helpers.arrayElements(products, numItems);
 
       for (const product of selectedProducts) {
-        const qty = faker.number.int({ min: 10, max: 200 })
+        const qty = faker.number.int({ min: 10, max: 200 });
         const unitPrice = faker.number.float({
           min: 10,
           max: 500,
           precision: 0.01,
-        })
+        });
 
         await db
           .insert(PurchaseOrderItem)
@@ -483,22 +478,22 @@ async function seedComprehensive() {
             qty,
             unit_price: unitPrice,
           })
-          .onConflictDoNothing()
+          .onConflictDoNothing();
 
-        itemCount++
+        itemCount++;
       }
     }
-    console.log(`  ✓ Created ${itemCount} purchase order items\n`)
+    console.log(`  ✓ Created ${itemCount} purchase order items\n`);
 
     // ============ 10. SEED STOCK MOVEMENTS ============
-    console.log("  🔄 Creating stock movements...")
-    let movementCount = 0
+    console.log("  🔄 Creating stock movements...");
+    let movementCount = 0;
 
     // Fetch all valid (non-deleted) users from database to ensure IDs are valid
     const validUsers = await db.query.User.findMany({
       where: isNull(User.deletedAt),
-    })
-    const validUserIds = validUsers.map((u) => u.id)
+    });
+    const validUserIds = validUsers.map((u) => u.id);
 
     const reasons = [
       "Manual adjustment",
@@ -507,17 +502,17 @@ async function seedComprehensive() {
       "Transfer between locations",
       "Initial stock entry",
       "Returns processing",
-    ]
+    ];
 
     for (let i = 0; i < 80; i++) {
-      const product = faker.helpers.arrayElement(products)
-      const location = faker.helpers.arrayElement(locations)
-      const userId = faker.helpers.arrayElement(validUserIds)
+      const product = faker.helpers.arrayElement(products);
+      const location = faker.helpers.arrayElement(locations);
+      const userId = faker.helpers.arrayElement(validUserIds);
       const changeQty = faker.number.float({
         min: -50,
         max: 100,
         precision: 0.1,
-      })
+      });
 
       await db
         .insert(StockMovement)
@@ -529,29 +524,29 @@ async function seedComprehensive() {
           reason: faker.helpers.arrayElement(reasons),
           user_id: userId,
         })
-        .onConflictDoNothing()
+        .onConflictDoNothing();
 
-      movementCount++
+      movementCount++;
     }
-    console.log(`  ✓ Created ${movementCount} stock movements\n`)
+    console.log(`  ✓ Created ${movementCount} stock movements\n`);
 
     // ============ 11. SEED PURCHASE ORDER AUDIT ============
-    console.log("  📜 Creating purchase order audit entries...")
-    let auditCount = 0
+    console.log("  📜 Creating purchase order audit entries...");
+    let auditCount = 0;
 
     const auditablePOs = purchaseOrders.filter(
       (po) =>
         po.status !== ORDER_STATUS.draft &&
         po.status !== ORDER_STATUS.received &&
         po.status !== ORDER_STATUS.rejected &&
-        po.status !== ORDER_STATUS.cancelled
-    )
+        po.status !== ORDER_STATUS.cancelled,
+    );
 
-    const regularUsers = users.slice(1)
+    const regularUsers = users.slice(1);
 
     for (let i = 0; i < 25 && i < auditablePOs.length; i++) {
-      const po = auditablePOs[i]
-      const user = faker.helpers.arrayElement(regularUsers)
+      const po = auditablePOs[i];
+      const user = faker.helpers.arrayElement(regularUsers);
 
       await db
         .insert(PurchaseOrderAudit)
@@ -573,39 +568,39 @@ async function seedComprehensive() {
           }),
           reason: "Updated based on revised requirements",
         })
-        .onConflictDoNothing()
+        .onConflictDoNothing();
 
-      auditCount++
+      auditCount++;
     }
-    console.log(`  ✓ Created ${auditCount} audit entries\n`)
+    console.log(`  ✓ Created ${auditCount} audit entries\n`);
 
     // ============ SUMMARY ============
-    console.log("✅ Comprehensive seeding completed successfully!")
-    console.log("\n📊 Summary:")
-    console.log(`  - ${categories.length} Categories`)
-    console.log(`  - ${locations.length} Locations`)
-    console.log(`  - ${suppliers.length} Suppliers`)
-    console.log(`  - ${products.length} Products`)
-    console.log(`  - ${versionCount} Product Versions`)
+    console.log("✅ Comprehensive seeding completed successfully!");
+    console.log("\n📊 Summary:");
+    console.log(`  - ${categories.length} Categories`);
+    console.log(`  - ${locations.length} Locations`);
+    console.log(`  - ${suppliers.length} Suppliers`);
+    console.log(`  - ${products.length} Products`);
+    console.log(`  - ${versionCount} Product Versions`);
     console.log(
-      `  - ${users.length} Users (1 ADMIN, ${users.length - 1} USERS)`
-    )
-    console.log(`  - ${stockCount} Stock Records`)
-    console.log(`  - ${purchaseOrders.length} Purchase Orders`)
-    console.log(`  - ${itemCount} Purchase Order Items`)
-    console.log(`  - ${movementCount} Stock Movements`)
-    console.log(`  - ${auditCount} Audit Entries`)
-    console.log("\n🔐 Login Credentials:")
-    console.log("  Admin: admin@ventory.com / admin123")
-    console.log("  Users: <generated-email> / password123")
-    console.log("\n💡 Tip: Re-run this script anytime (idempotent)\n")
+      `  - ${users.length} Users (1 ADMIN, ${users.length - 1} USERS)`,
+    );
+    console.log(`  - ${stockCount} Stock Records`);
+    console.log(`  - ${purchaseOrders.length} Purchase Orders`);
+    console.log(`  - ${itemCount} Purchase Order Items`);
+    console.log(`  - ${movementCount} Stock Movements`);
+    console.log(`  - ${auditCount} Audit Entries`);
+    console.log("\n🔐 Login Credentials:");
+    console.log("  Admin: admin@ventory.com / admin123");
+    console.log("  Users: <generated-email> / password123");
+    console.log("\n💡 Tip: Re-run this script anytime (idempotent)\n");
 
-    process.exit(0)
+    process.exit(0);
   } catch (error: any) {
-    console.error("\n❌ Seeding failed:", error.message)
-    console.error("Details:", error)
-    process.exit(1)
+    console.error("\n❌ Seeding failed:", error.message);
+    console.error("Details:", error);
+    process.exit(1);
   }
 }
 
-seedComprehensive()
+seedComprehensive();

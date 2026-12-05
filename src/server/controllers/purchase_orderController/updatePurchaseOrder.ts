@@ -70,7 +70,10 @@ export const updatePurchaseOrder = authedMutation
     return await ctx.db.transaction(async (tx) => {
       // 1. Get the current purchase order
       const existingOrder = await tx.query.PurchaseOrder.findFirst({
-        where: and(eq(PurchaseOrder.id, input.purchaseOrderId), eq(PurchaseOrder.tenant_id, ctx.tenantId!)),
+        where: and(
+          eq(PurchaseOrder.id, input.purchaseOrderId),
+          eq(PurchaseOrder.tenant_id, ctx.tenantId!),
+        ),
         with: {
           purchaseOrderItems: {
             where: isNull(PurchaseOrderItem.deletedAt),
@@ -90,7 +93,7 @@ export const updatePurchaseOrder = authedMutation
         validateLocationAccess(
           ctx.user!,
           ctx.userLocationId,
-          existingOrder.destination_location_id
+          existingOrder.destination_location_id,
         );
       }
 
@@ -99,7 +102,7 @@ export const updatePurchaseOrder = authedMutation
         validateLocationAccess(
           ctx.user!,
           ctx.userLocationId,
-          input.destination_location_id
+          input.destination_location_id,
         );
       }
 
@@ -108,8 +111,11 @@ export const updatePurchaseOrder = authedMutation
 
       // Check if ADMIN is editing an unlocked APPROVED PO
       const isUnlockedEdit = canEditUnlockedPO(
-        { status: existingOrder.status, is_unlocked: existingOrder.is_unlocked },
-        userRole
+        {
+          status: existingOrder.status,
+          is_unlocked: existingOrder.is_unlocked,
+        },
+        userRole,
       );
 
       // If not an unlocked edit, apply normal permission rules
@@ -122,21 +128,16 @@ export const updatePurchaseOrder = authedMutation
         }
 
         // 2.1. Validate header changes using permission matrix
-        if (input.supplier_id !== undefined || input.destination_location_id !== undefined) {
-          validatePermission(
-            userRole,
-            existingOrder.status,
-            "edit_header"
-          );
+        if (
+          input.supplier_id !== undefined ||
+          input.destination_location_id !== undefined
+        ) {
+          validatePermission(userRole, existingOrder.status, "edit_header");
         }
 
         // 2.2. Validate item changes using permission matrix
         if (input.items && input.items.length > 0) {
-          validatePermission(
-            userRole,
-            existingOrder.status,
-            "edit_items"
-          );
+          validatePermission(userRole, existingOrder.status, "edit_items");
         }
       }
 
@@ -164,7 +165,8 @@ export const updatePurchaseOrder = authedMutation
       // receivePurchaseOrder itself. Everything else (approve/reject/
       // cancel/etc) is a direct, client-specified transition as before.
       const isReceivingAction =
-        input.status === ORDER_STATUS.received || input.receivedItems !== undefined;
+        input.status === ORDER_STATUS.received ||
+        input.receivedItems !== undefined;
 
       let stockUpdateSummary: string | null = null;
       let receivedResultStatus: "RECEIVED" | "PARTIALLY_RECEIVED" | null = null;
@@ -173,7 +175,8 @@ export const updatePurchaseOrder = authedMutation
         if (!finalDestinationLocationId) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "destination_location_id is required to receive a purchase order",
+            message:
+              "destination_location_id is required to receive a purchase order",
           });
         }
 
@@ -189,11 +192,14 @@ export const updatePurchaseOrder = authedMutation
         stockUpdateSummary = receiveResult.summary;
         receivedResultStatus = receiveResult.resultStatus;
 
-        if (receivedResultStatus && receivedResultStatus !== existingOrder.status) {
+        if (
+          receivedResultStatus &&
+          receivedResultStatus !== existingOrder.status
+        ) {
           validateRoleStatusTransition(
             userRole,
             existingOrder.status,
-            receivedResultStatus
+            receivedResultStatus,
           );
 
           changes.push({
@@ -206,7 +212,7 @@ export const updatePurchaseOrder = authedMutation
         validateRoleStatusTransition(
           userRole,
           existingOrder.status,
-          input.status
+          input.status,
         );
 
         changes.push({
@@ -248,14 +254,18 @@ export const updatePurchaseOrder = authedMutation
         if (new Set(productIds).size !== productIds.length) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "Duplicate products in the item list. Each product can only appear once.",
+            message:
+              "Duplicate products in the item list. Each product can only appear once.",
           });
         }
 
         // Validate all products exist
         for (const item of input.items) {
           const product = await tx.query.Product.findFirst({
-            where: and(eq(Product.id, item.product_id), eq(Product.tenant_id, ctx.tenantId!)),
+            where: and(
+              eq(Product.id, item.product_id),
+              eq(Product.tenant_id, ctx.tenantId!),
+            ),
           });
 
           if (!product) {
@@ -305,9 +315,13 @@ export const updatePurchaseOrder = authedMutation
       // requested status as before.
       const finalStatus = isReceivingAction
         ? (receivedResultStatus ?? existingOrder.status)
-        : (input.status !== undefined ? input.status : existingOrder.status);
+        : input.status !== undefined
+          ? input.status
+          : existingOrder.status;
       const finalSupplierId =
-        input.supplier_id !== undefined ? input.supplier_id : existingOrder.supplier_id;
+        input.supplier_id !== undefined
+          ? input.supplier_id
+          : existingOrder.supplier_id;
 
       await tx
         .update(PurchaseOrder)
@@ -316,17 +330,23 @@ export const updatePurchaseOrder = authedMutation
           destination_location_id: finalDestinationLocationId,
           supplier_id: finalSupplierId,
         })
-        .where(and(eq(PurchaseOrder.id, input.purchaseOrderId), eq(PurchaseOrder.tenant_id, ctx.tenantId!)));
+        .where(
+          and(
+            eq(PurchaseOrder.id, input.purchaseOrderId),
+            eq(PurchaseOrder.tenant_id, ctx.tenantId!),
+          ),
+        );
 
       // 7. Log all changes to audit table
       // Always log status changes for audit trail
       // Log other changes for non-draft orders by USER, or for ADMIN on unlocked POs
-      const hasStatusChange = changes.some(c => c.fieldChanged === "status");
-      const shouldLog = changes.length > 0 && (
-        hasStatusChange || // Always log status changes
-        (existingOrder.status !== ORDER_STATUS.draft && isLocationScoped(ctx.user!.role)) || // Log location-scoped user changes on non-draft
-        isUnlockedEdit // Log ADMIN changes on unlocked POs
-      );
+      const hasStatusChange = changes.some((c) => c.fieldChanged === "status");
+      const shouldLog =
+        changes.length > 0 &&
+        (hasStatusChange || // Always log status changes
+          (existingOrder.status !== ORDER_STATUS.draft &&
+            isLocationScoped(ctx.user!.role)) || // Log location-scoped user changes on non-draft
+          isUnlockedEdit); // Log ADMIN changes on unlocked POs
 
       if (shouldLog) {
         await tx.insert(PurchaseOrderAudit).values(

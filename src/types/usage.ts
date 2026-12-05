@@ -14,9 +14,10 @@ export const USAGE_EVENT_TYPE = {
   // (controllers/ownerControllers/aiReliability.ts), never billed.
   ai_invoice_extraction_ok: "AI_INVOICE_EXTRACTION_OK",
   ai_invoice_extraction_failed: "AI_INVOICE_EXTRACTION_FAILED",
-} as const
+} as const;
 
-export type UsageEventType = (typeof USAGE_EVENT_TYPE)[keyof typeof USAGE_EVENT_TYPE]
+export type UsageEventType =
+  (typeof USAGE_EVENT_TYPE)[keyof typeof USAGE_EVENT_TYPE];
 
 // The two outcome event types above — grouped so callers that report on
 // reliability (not billing) can filter the ledger without restating the
@@ -24,14 +25,10 @@ export type UsageEventType = (typeof USAGE_EVENT_TYPE)[keyof typeof USAGE_EVENT_
 export const AI_EXTRACTION_OUTCOME_TYPES: readonly UsageEventType[] = [
   USAGE_EVENT_TYPE.ai_invoice_extraction_ok,
   USAGE_EVENT_TYPE.ai_invoice_extraction_failed,
-]
+];
 
 export type AiExtractionErrorType =
-  | "RATE_LIMIT"
-  | "UNAVAILABLE"
-  | "EMPTY_RESPONSE"
-  | "PARSE_ERROR"
-  | "OTHER"
+  "RATE_LIMIT" | "UNAVAILABLE" | "EMPTY_RESPONSE" | "PARSE_ERROR" | "OTHER";
 
 export const AI_EXTRACTION_ERROR_TYPES: readonly AiExtractionErrorType[] = [
   "RATE_LIMIT",
@@ -39,4 +36,4 @@ export const AI_EXTRACTION_ERROR_TYPES: readonly AiExtractionErrorType[] = [
   "EMPTY_RESPONSE",
   "PARSE_ERROR",
   "OTHER",
-]
+];

@@ -9,16 +9,26 @@ export const getTaxRateAuditLogProcedure = authedProcedure
     z.object({
       limit: z.number().min(1).max(100).default(20),
       offset: z.number().min(0).default(0),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant context required" });
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Tenant context required",
+      });
     }
 
     const logs = await ctx.db.query.TaxRateAudit.findMany({
       where: eq(TaxRateAudit.tenant_id, ctx.tenantId),
-      columns: { id: true, taxRateId: true, taxRateName: true, action: true, reason: true, createdAt: true },
+      columns: {
+        id: true,
+        taxRateId: true,
+        taxRateName: true,
+        action: true,
+        reason: true,
+        createdAt: true,
+      },
       with: { user: { columns: { name: true } } },
       orderBy: desc(TaxRateAudit.createdAt),
       limit: input.limit,

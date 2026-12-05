@@ -11,7 +11,7 @@ export const checkExistingPO = authedProcedure
     z.object({
       supplier_id: z.uuid(),
       destination_location_id: z.uuid(),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -28,7 +28,10 @@ export const checkExistingPO = authedProcedure
       where: and(
         eq(PurchaseOrder.tenant_id, ctx.tenantId),
         eq(PurchaseOrder.supplier_id, input.supplier_id),
-        eq(PurchaseOrder.destination_location_id, input.destination_location_id),
+        eq(
+          PurchaseOrder.destination_location_id,
+          input.destination_location_id,
+        ),
         ne(PurchaseOrder.status, ORDER_STATUS.cancelled),
         ne(PurchaseOrder.status, ORDER_STATUS.rejected),
         ne(PurchaseOrder.status, ORDER_STATUS.ordered),

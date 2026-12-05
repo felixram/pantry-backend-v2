@@ -5,7 +5,7 @@ export function slugify(value: string): string {
   return value
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
+    .replace(/^-|-$/g, "");
 }
 
 /**
@@ -19,17 +19,17 @@ export function slugify(value: string): string {
  */
 export function generateLocationEmailSlug(
   tenantSlug: string,
-  locationName: string
+  locationName: string,
 ): string {
-  const locationSlug = slugify(locationName)
+  const locationSlug = slugify(locationName);
 
   // If location slug already starts with tenant slug, don't double-prefix
   if (
     locationSlug === tenantSlug ||
     locationSlug.startsWith(tenantSlug + "-")
   ) {
-    return locationSlug
+    return locationSlug;
   }
 
-  return `${tenantSlug}-${locationSlug}`
+  return `${tenantSlug}-${locationSlug}`;
 }

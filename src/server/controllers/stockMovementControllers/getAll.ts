@@ -1,7 +1,16 @@
 import z from "zod";
 import { adminProcedure } from "../../trpc.ts";
 import { StockMovement } from "../../../db/schema/stockMovement.ts";
-import { eq, and, gte, lte, desc, sql, getTableColumns, inArray } from "drizzle-orm";
+import {
+  eq,
+  and,
+  gte,
+  lte,
+  desc,
+  sql,
+  getTableColumns,
+  inArray,
+} from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { getLocationFilter } from "../../../utils/locationFilter.ts";
 
@@ -26,7 +35,11 @@ export const getAllStockMovements = adminProcedure
 
     // ADMIN can filter by any location or see all; MANAGER is hard-scoped
     // to their own (and rejected if they explicitly request a different one).
-    const effectiveLocationId = getLocationFilter(ctx.user!, ctx.userLocationId, input.location_id);
+    const effectiveLocationId = getLocationFilter(
+      ctx.user!,
+      ctx.userLocationId,
+      input.location_id,
+    );
 
     // Build where conditions - always filter by tenant
     const conditions = [eq(StockMovement.tenant_id, ctx.tenantId)];

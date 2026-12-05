@@ -17,7 +17,7 @@ export const transferStock = adminMutation
       to_location_id: z.string(),
       qty: z.number().positive(),
       reason: z.string().min(3, "Reason must be at least 3 characters"),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -46,7 +46,10 @@ export const transferStock = adminMutation
     return await ctx.db.transaction(async (tx) => {
       // Validate product exists
       const product = await tx.query.Product.findFirst({
-        where: and(eq(Product.id, input.product_id), eq(Product.tenant_id, ctx.tenantId!)),
+        where: and(
+          eq(Product.id, input.product_id),
+          eq(Product.tenant_id, ctx.tenantId!),
+        ),
       });
 
       if (!product) {
@@ -58,11 +61,17 @@ export const transferStock = adminMutation
 
       // Validate both locations exist
       const fromLocation = await tx.query.Location.findFirst({
-        where: and(eq(Location.id, input.from_location_id), eq(Location.tenant_id, ctx.tenantId!)),
+        where: and(
+          eq(Location.id, input.from_location_id),
+          eq(Location.tenant_id, ctx.tenantId!),
+        ),
       });
 
       const toLocation = await tx.query.Location.findFirst({
-        where: and(eq(Location.id, input.to_location_id), eq(Location.tenant_id, ctx.tenantId!)),
+        where: and(
+          eq(Location.id, input.to_location_id),
+          eq(Location.tenant_id, ctx.tenantId!),
+        ),
       });
 
       if (!fromLocation || !toLocation) {
@@ -73,15 +82,23 @@ export const transferStock = adminMutation
       }
 
       // Validate user has access to both locations (currently admin-only, but validates for consistency)
-      validateLocationAccess(ctx.user!, ctx.userLocationId, input.from_location_id);
-      validateLocationAccess(ctx.user!, ctx.userLocationId, input.to_location_id);
+      validateLocationAccess(
+        ctx.user!,
+        ctx.userLocationId,
+        input.from_location_id,
+      );
+      validateLocationAccess(
+        ctx.user!,
+        ctx.userLocationId,
+        input.to_location_id,
+      );
 
       // Get source stock
       const fromStock = await tx.query.Stock.findFirst({
         where: and(
           eq(Stock.location_id, input.from_location_id),
           eq(Stock.productId, input.product_id),
-          eq(Stock.tenant_id, ctx.tenantId!)
+          eq(Stock.tenant_id, ctx.tenantId!),
         ),
       });
 
@@ -110,8 +127,8 @@ export const transferStock = adminMutation
           and(
             eq(Stock.id, fromStock.id),
             eq(Stock.tenant_id, ctx.tenantId!),
-            sql`${Stock.qty} - ${input.qty} >= 0`
-          )
+            sql`${Stock.qty} - ${input.qty} >= 0`,
+          ),
         )
         .returning();
 

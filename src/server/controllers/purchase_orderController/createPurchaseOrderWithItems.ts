@@ -25,10 +25,10 @@ export const createPurchaseOrderWithItems = authedMutation
             qty: z.number().positive(),
             unit_price: z.number().nonnegative(),
             unit: z.string().optional(),
-          })
+          }),
         )
         .min(1, "At least one item is required"),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -42,7 +42,7 @@ export const createPurchaseOrderWithItems = authedMutation
     validateLocationAccess(
       ctx.user!,
       ctx.userLocationId,
-      input.destination_location_id
+      input.destination_location_id,
     );
 
     const purchaseOrderId = await ctx.db.transaction(async (tx) => {
@@ -51,7 +51,7 @@ export const createPurchaseOrderWithItems = authedMutation
         const product = await tx.query.Product.findFirst({
           where: and(
             eq(Product.id, item.product_id),
-            eq(Product.tenant_id, ctx.tenantId!)
+            eq(Product.tenant_id, ctx.tenantId!),
           ),
         });
 
@@ -80,7 +80,7 @@ export const createPurchaseOrderWithItems = authedMutation
       const supplier = await tx.query.Supplier.findFirst({
         where: and(
           eq(Supplier.id, input.supplier_id),
-          eq(Supplier.tenant_id, ctx.tenantId!)
+          eq(Supplier.tenant_id, ctx.tenantId!),
         ),
         columns: { currency: true },
       });
@@ -92,10 +92,9 @@ export const createPurchaseOrderWithItems = authedMutation
 
       // Elevated roles (ADMIN, MANAGER) start POs in APPROVED status (they don't need self-approval)
       // Regular users start in DRAFT status
-      const initialStatus =
-        hasElevatedRole(ctx.user!.role)
-          ? ORDER_STATUS.approved
-          : ORDER_STATUS.draft;
+      const initialStatus = hasElevatedRole(ctx.user!.role)
+        ? ORDER_STATUS.approved
+        : ORDER_STATUS.draft;
 
       // Create new PO
       const [newPurchaseOrder] = await tx
@@ -125,7 +124,7 @@ export const createPurchaseOrderWithItems = authedMutation
             tx,
             item.product_id,
             ctx.tenantId!,
-            item.unit
+            item.unit,
           );
           return {
             purchase_order_id: newPurchaseOrder.id,
@@ -135,7 +134,7 @@ export const createPurchaseOrderWithItems = authedMutation
             unit: item.unit,
             unit_conversion_factor: factor,
           };
-        })
+        }),
       );
 
       await tx.insert(PurchaseOrderItem).values(itemsWithFactor);
@@ -153,5 +152,8 @@ export const createPurchaseOrderWithItems = authedMutation
       return newPurchaseOrder.id;
     });
 
-    return { message: "Purchase order created with all items.", purchaseOrderId };
+    return {
+      message: "Purchase order created with all items.",
+      purchaseOrderId,
+    };
   });

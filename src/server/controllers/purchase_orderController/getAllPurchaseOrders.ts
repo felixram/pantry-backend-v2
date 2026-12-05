@@ -20,16 +20,18 @@ export const getAllPuchaseOrders = authedProcedure
       includeDeleted: z.boolean().optional().default(false),
       location_id: z.string().optional(), // Optional filter for admins, enforced for regular users
       supplier_id: z.string().uuid().optional(),
-      status: z.enum([
-        ORDER_STATUS.draft,
-        ORDER_STATUS.pendingApproval,
-        ORDER_STATUS.approved,
-        ORDER_STATUS.ordered,
-        ORDER_STATUS.partiallyReceived,
-        ORDER_STATUS.received,
-        ORDER_STATUS.rejected,
-        ORDER_STATUS.cancelled,
-      ]).optional(), // Single-status filter
+      status: z
+        .enum([
+          ORDER_STATUS.draft,
+          ORDER_STATUS.pendingApproval,
+          ORDER_STATUS.approved,
+          ORDER_STATUS.ordered,
+          ORDER_STATUS.partiallyReceived,
+          ORDER_STATUS.received,
+          ORDER_STATUS.rejected,
+          ORDER_STATUS.cancelled,
+        ])
+        .optional(), // Single-status filter
       // Multi-status filter (takes precedence over `status`). Used by the
       // invoice-review PO picker to offer ORDERED + already-RECEIVED POs.
       statuses: z
@@ -43,7 +45,7 @@ export const getAllPuchaseOrders = authedProcedure
             ORDER_STATUS.received,
             ORDER_STATUS.rejected,
             ORDER_STATUS.cancelled,
-          ])
+          ]),
         )
         .nonempty()
         .optional(),
@@ -64,7 +66,7 @@ export const getAllPuchaseOrders = authedProcedure
     const locationFilter = getLocationFilter(
       ctx.user!,
       ctx.userLocationId,
-      input.location_id
+      input.location_id,
     );
 
     // Build shared filter conditions
@@ -75,7 +77,9 @@ export const getAllPuchaseOrders = authedProcedure
     }
 
     if (locationFilter) {
-      conditions.push(eq(PurchaseOrder.destination_location_id, locationFilter));
+      conditions.push(
+        eq(PurchaseOrder.destination_location_id, locationFilter),
+      );
     }
 
     if (input.statuses?.length) {
@@ -97,7 +101,7 @@ export const getAllPuchaseOrders = authedProcedure
             ilike(PurchaseOrder.po_number, `%${input.search}%`),
             ilike(Supplier.name, `%${input.search}%`),
             ilike(Location.name, `%${input.search}%`),
-          )!
+          )!,
         );
       }
 
@@ -126,7 +130,10 @@ export const getAllPuchaseOrders = authedProcedure
         })
         .from(PurchaseOrder)
         .leftJoin(Supplier, eq(PurchaseOrder.supplier_id, Supplier.id))
-        .leftJoin(Location, eq(PurchaseOrder.destination_location_id, Location.id))
+        .leftJoin(
+          Location,
+          eq(PurchaseOrder.destination_location_id, Location.id),
+        )
         .where(and(...conditions))
         .orderBy(desc(PurchaseOrder.createdAt))
         .limit(input.limit)
@@ -136,18 +143,26 @@ export const getAllPuchaseOrders = authedProcedure
       const userRole = ctx.user!.role as userRoles;
 
       return {
-        results: results.map(({ totalCount, supplierName, locationName, total: rowTotal, ...rest }) => ({
-          ...rest,
-          // SQL SUM can drift by sub-cent; canonicalize on the way out so
-          // list view matches the per-PO `getById` calculation.
-          total: roundToCent(rowTotal),
-          supplier: supplierName ? { name: supplierName } : null,
-          destinationLocation: locationName ? { name: locationName } : null,
-          allowedActions: computeAllowedActions(
-            { status: rest.status, is_unlocked: rest.is_unlocked ?? false },
-            userRole
-          ),
-        })),
+        results: results.map(
+          ({
+            totalCount,
+            supplierName,
+            locationName,
+            total: rowTotal,
+            ...rest
+          }) => ({
+            ...rest,
+            // SQL SUM can drift by sub-cent; canonicalize on the way out so
+            // list view matches the per-PO `getById` calculation.
+            total: roundToCent(rowTotal),
+            supplier: supplierName ? { name: supplierName } : null,
+            destinationLocation: locationName ? { name: locationName } : null,
+            allowedActions: computeAllowedActions(
+              { status: rest.status, is_unlocked: rest.is_unlocked ?? false },
+              userRole,
+            ),
+          }),
+        ),
         pagination: {
           total,
           limit: input.limit,
@@ -164,7 +179,7 @@ export const getAllPuchaseOrders = authedProcedure
       with: {
         purchaseOrderItems: {
           where: isNull(PurchaseOrderItem.deletedAt),
-          with: { product: true }
+          with: { product: true },
         },
         supplier: true,
         destinationLocation: true,
@@ -191,7 +206,7 @@ export const getAllPuchaseOrders = authedProcedure
     // Apply pagination
     const paginatedOrders = filteredOrders.slice(
       input.offset,
-      input.offset + input.limit
+      input.offset + input.limit,
     );
 
     // Add computed fields: itemsCount, total, allowedActions
@@ -202,7 +217,7 @@ export const getAllPuchaseOrders = authedProcedure
       total: calculateSubtotal(order.purchaseOrderItems || []),
       allowedActions: computeAllowedActions(
         { status: order.status, is_unlocked: order.is_unlocked ?? false },
-        userRole
+        userRole,
       ),
     }));
 

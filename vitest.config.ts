@@ -1,11 +1,11 @@
-import { defineConfig } from 'vitest/config';
-import path from 'path';
+import { defineConfig } from "vitest/config";
+import path from "path";
 
 export default defineConfig({
   test: {
     globals: true,
-    environment: 'node',
-    setupFiles: ['./src/__tests__/setup.ts'],
+    environment: "node",
+    setupFiles: ["./src/__tests__/setup.ts"],
     // Report-only, deliberately: the old config had a blanket 70/70/60/70
     // threshold that had been failing silently for a long time before it
     // started actively blocking deploys (see ci.yml's git history) —
@@ -14,14 +14,14 @@ export default defineConfig({
     // metric), but doesn't gate merges until there's been enough time to
     // set a threshold against a baseline people actually maintain.
     coverage: {
-      provider: 'v8',
-      reporter: ['text', 'json', 'html'],
-      include: ['src/**/*.ts'],
+      provider: "v8",
+      reporter: ["text", "json", "html"],
+      include: ["src/**/*.ts"],
       exclude: [
-        'src/__tests__/**',
-        'src/**/*.test.ts',
-        'src/index.ts',
-        'src/db/schema/**',
+        "src/__tests__/**",
+        "src/**/*.test.ts",
+        "src/index.ts",
+        "src/db/schema/**",
       ],
     },
     testTimeout: 10000,
@@ -38,9 +38,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@db': path.resolve(__dirname, './src/db'),
-      '@server': path.resolve(__dirname, './src/server'),
+      "@": path.resolve(__dirname, "./src"),
+      "@db": path.resolve(__dirname, "./src/db"),
+      "@server": path.resolve(__dirname, "./src/server"),
     },
   },
 });

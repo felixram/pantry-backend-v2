@@ -1,4 +1,4 @@
-import { TRPCError } from "@trpc/server"
+import { TRPCError } from "@trpc/server";
 
 /**
  * PostgreSQL error codes for common constraint violations.
@@ -9,7 +9,7 @@ const PG_ERROR_CODES = {
   FOREIGN_KEY_VIOLATION: "23503",
   NOT_NULL_VIOLATION: "23502",
   CHECK_VIOLATION: "23514",
-} as const
+} as const;
 
 /**
  * Maps known constraint names to user-friendly messages.
@@ -20,7 +20,8 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
   user_email_unique: "A user with this email address already exists.",
   user_email_unique_active: "A user with this email address already exists.",
   user_invitation_token_unique: "This invitation has already been used.",
-  user_password_reset_token_unique: "This password reset link has already been used.",
+  user_password_reset_token_unique:
+    "This password reset link has already been used.",
   // Tenant table
   tenant_slug_unique: "An organization with this name already exists.",
   // Location table
@@ -30,16 +31,18 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
   // Product table
   product_sku_unique: "A product with this SKU already exists.",
   // Stock table
-  "stock_location_id_productId_unique": "Stock record already exists for this product at this location.",
+  stock_location_id_productId_unique:
+    "Stock record already exists for this product at this location.",
   // Purchase order
-  purchase_order_po_number_tenant_unique: "A purchase order with this number already exists.",
-}
+  purchase_order_po_number_tenant_unique:
+    "A purchase order with this number already exists.",
+};
 
 interface PgError {
-  code: string
-  constraint_name?: string
-  table_name?: string
-  detail?: string
+  code: string;
+  constraint_name?: string;
+  table_name?: string;
+  detail?: string;
 }
 
 /**
@@ -50,7 +53,7 @@ function isPgError(error: unknown): error is Error & PgError {
     error instanceof Error &&
     typeof (error as any).code === "string" &&
     (error as any).code.length === 5
-  )
+  );
 }
 
 /**
@@ -59,11 +62,11 @@ function isPgError(error: unknown): error is Error & PgError {
  * - A DrizzleQueryError that wraps the PostgresError in .cause
  */
 function extractPgError(error: unknown): (Error & PgError) | null {
-  if (isPgError(error)) return error
+  if (isPgError(error)) return error;
   if (error instanceof Error && isPgError((error as any).cause)) {
-    return (error as any).cause
+    return (error as any).cause;
   }
-  return null
+  return null;
 }
 
 /**
@@ -83,53 +86,60 @@ function extractPgError(error: unknown): (Error & PgError) | null {
 export function handleDbError(
   error: unknown,
   overrides?: {
-    uniqueViolation?: string
-    foreignKeyViolation?: string
-    notNullViolation?: string
-    default?: string
-  }
+    uniqueViolation?: string;
+    foreignKeyViolation?: string;
+    notNullViolation?: string;
+    default?: string;
+  },
 ): TRPCError {
   if (error instanceof TRPCError) {
-    return error
+    return error;
   }
 
-  const pgError = extractPgError(error)
+  const pgError = extractPgError(error);
   if (pgError) {
     switch (pgError.code) {
       case PG_ERROR_CODES.UNIQUE_VIOLATION: {
         const constraintMsg = pgError.constraint_name
           ? CONSTRAINT_MESSAGES[pgError.constraint_name]
-          : undefined
+          : undefined;
         return new TRPCError({
           code: "CONFLICT",
-          message: overrides?.uniqueViolation ?? constraintMsg ?? "This record already exists.",
+          message:
+            overrides?.uniqueViolation ??
+            constraintMsg ??
+            "This record already exists.",
           cause: error,
-        })
+        });
       }
       case PG_ERROR_CODES.FOREIGN_KEY_VIOLATION:
         return new TRPCError({
           code: "BAD_REQUEST",
-          message: overrides?.foreignKeyViolation ?? "This operation references a record that does not exist.",
+          message:
+            overrides?.foreignKeyViolation ??
+            "This operation references a record that does not exist.",
           cause: error,
-        })
+        });
       case PG_ERROR_CODES.NOT_NULL_VIOLATION:
         return new TRPCError({
           code: "BAD_REQUEST",
-          message: overrides?.notNullViolation ?? "A required field is missing.",
+          message:
+            overrides?.notNullViolation ?? "A required field is missing.",
           cause: error,
-        })
+        });
       case PG_ERROR_CODES.CHECK_VIOLATION:
         return new TRPCError({
           code: "BAD_REQUEST",
           message: "The provided value is not valid.",
           cause: error,
-        })
+        });
     }
   }
 
   return new TRPCError({
     code: "INTERNAL_SERVER_ERROR",
-    message: overrides?.default ?? "An unexpected error occurred. Please try again.",
+    message:
+      overrides?.default ?? "An unexpected error occurred. Please try again.",
     cause: error,
-  })
+  });
 }

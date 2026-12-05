@@ -9,16 +9,26 @@ export const getSupplierAuditLogProcedure = authedProcedure
     z.object({
       limit: z.number().min(1).max(100).default(20),
       offset: z.number().min(0).default(0),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant context required" });
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Tenant context required",
+      });
     }
 
     const logs = await ctx.db.query.SupplierAudit.findMany({
       where: eq(SupplierAudit.tenant_id, ctx.tenantId),
-      columns: { id: true, supplierId: true, supplierName: true, action: true, reason: true, createdAt: true },
+      columns: {
+        id: true,
+        supplierId: true,
+        supplierName: true,
+        action: true,
+        reason: true,
+        createdAt: true,
+      },
       with: { user: { columns: { name: true } } },
       orderBy: desc(SupplierAudit.createdAt),
       limit: input.limit,

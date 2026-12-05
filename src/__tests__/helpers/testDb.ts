@@ -1,10 +1,10 @@
-import { db } from '../../db/index.js';
-import { sql } from 'drizzle-orm';
-import { User } from '../../db/schema/users.js';
-import { Tenant } from '../../db/schema/tenant.js';
-import { Location } from '../../db/schema/location.js';
-import { Supplier } from '../../db/schema/supplier.js';
-import { Product } from '../../db/schema/product.js';
+import { db } from "../../db/index.js";
+import { sql } from "drizzle-orm";
+import { User } from "../../db/schema/users.js";
+import { Tenant } from "../../db/schema/tenant.js";
+import { Location } from "../../db/schema/location.js";
+import { Supplier } from "../../db/schema/supplier.js";
+import { Product } from "../../db/schema/product.js";
 
 // Cache for test tenant to avoid creating multiple
 let testTenantId: string | null = null;
@@ -40,9 +40,9 @@ export async function getOrCreateTestTenant(): Promise<string> {
   const [tenant] = await db
     .insert(Tenant)
     .values({
-      name: 'Test Organization',
-      slug: 'test-org',
-      plan: 'free',
+      name: "Test Organization",
+      slug: "test-org",
+      plan: "free",
     })
     .returning();
 
@@ -50,52 +50,72 @@ export async function getOrCreateTestTenant(): Promise<string> {
   return testTenantId;
 }
 
-export async function createTestUser(overrides: Partial<typeof User.$inferInsert> = {}) {
+export async function createTestUser(
+  overrides: Partial<typeof User.$inferInsert> = {},
+) {
   // Ensure we have a test tenant
-  const tenantId = overrides.tenant_id || await getOrCreateTestTenant();
+  const tenantId = overrides.tenant_id || (await getOrCreateTestTenant());
 
   const defaults = {
-    name: 'Test',
-    last_name: 'User',
-    email: 'test@example.com',
-    role: 'USER' as const,
-    status: 'ACTIVE' as const,
+    name: "Test",
+    last_name: "User",
+    email: "test@example.com",
+    role: "USER" as const,
+    status: "ACTIVE" as const,
     tenant_id: tenantId,
   };
 
-  const [user] = await db.insert(User).values({ ...defaults, ...overrides }).returning();
+  const [user] = await db
+    .insert(User)
+    .values({ ...defaults, ...overrides })
+    .returning();
   return user;
 }
 
-export async function createTestLocation(overrides: Partial<typeof Location.$inferInsert> = {}) {
+export async function createTestLocation(
+  overrides: Partial<typeof Location.$inferInsert> = {},
+) {
   const tenantId = overrides.tenant_id || (await getOrCreateTestTenant());
   const defaults = {
-    name: 'Test Location',
-    address: '123 Test St',
+    name: "Test Location",
+    address: "123 Test St",
     tenant_id: tenantId,
   };
-  const [location] = await db.insert(Location).values({ ...defaults, ...overrides }).returning();
+  const [location] = await db
+    .insert(Location)
+    .values({ ...defaults, ...overrides })
+    .returning();
   return location;
 }
 
-export async function createTestSupplier(overrides: Partial<typeof Supplier.$inferInsert> = {}) {
+export async function createTestSupplier(
+  overrides: Partial<typeof Supplier.$inferInsert> = {},
+) {
   const tenantId = overrides.tenant_id || (await getOrCreateTestTenant());
   const defaults = {
-    name: 'Test Supplier',
-    contact_name: 'Test Contact',
+    name: "Test Supplier",
+    contact_name: "Test Contact",
     tenant_id: tenantId,
   };
-  const [supplier] = await db.insert(Supplier).values({ ...defaults, ...overrides }).returning();
+  const [supplier] = await db
+    .insert(Supplier)
+    .values({ ...defaults, ...overrides })
+    .returning();
   return supplier;
 }
 
-export async function createTestProduct(overrides: Partial<typeof Product.$inferInsert> = {}) {
+export async function createTestProduct(
+  overrides: Partial<typeof Product.$inferInsert> = {},
+) {
   const tenantId = overrides.tenant_id || (await getOrCreateTestTenant());
   const defaults = {
-    name: 'Test Product',
-    unit: ['each'],
+    name: "Test Product",
+    unit: ["each"],
     tenant_id: tenantId,
   };
-  const [product] = await db.insert(Product).values({ ...defaults, ...overrides }).returning();
+  const [product] = await db
+    .insert(Product)
+    .values({ ...defaults, ...overrides })
+    .returning();
   return product;
 }

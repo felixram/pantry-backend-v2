@@ -1,4 +1,4 @@
-import { faker } from '@faker-js/faker';
+import { faker } from "@faker-js/faker";
 
 // Type definitions for factory outputs
 export interface ProductFactoryOutput {
@@ -15,7 +15,7 @@ export interface SupplierFactoryOutput {
   phone: string;
   email: string;
   address: string;
-  supplier_type: 'PRIMARY' | 'SECONDARY';
+  supplier_type: "PRIMARY" | "SECONDARY";
   delivery_days?: string;
   free_shipping_minimum?: number;
   notes?: string;
@@ -38,31 +38,39 @@ export interface LocationFactoryOutput {
   active?: boolean;
 }
 
-export const productFactory = (overrides: Partial<ProductFactoryOutput> = {}): ProductFactoryOutput => ({
+export const productFactory = (
+  overrides: Partial<ProductFactoryOutput> = {},
+): ProductFactoryOutput => ({
   name: faker.commerce.productName(),
   sku: faker.string.alphanumeric(8).toUpperCase(),
-  unit: [faker.helpers.arrayElement(['kg', 'liter', 'box', 'unit'])],
+  unit: [faker.helpers.arrayElement(["kg", "liter", "box", "unit"])],
   ...overrides,
 });
 
-export const supplierFactory = (overrides: Partial<SupplierFactoryOutput> = {}): SupplierFactoryOutput => ({
+export const supplierFactory = (
+  overrides: Partial<SupplierFactoryOutput> = {},
+): SupplierFactoryOutput => ({
   name: faker.company.name(),
   contact_name: faker.person.fullName(),
   phone: faker.phone.number(),
   email: faker.internet.email(),
   address: faker.location.streetAddress(),
-  supplier_type: 'PRIMARY',
+  supplier_type: "PRIMARY",
   ...overrides,
 });
 
-export const categoryFactory = (overrides: Partial<CategoryFactoryOutput> = {}): CategoryFactoryOutput => ({
+export const categoryFactory = (
+  overrides: Partial<CategoryFactoryOutput> = {},
+): CategoryFactoryOutput => ({
   name: faker.commerce.department(),
   description: faker.commerce.productDescription(),
   ...overrides,
 });
 
-export const locationFactory = (overrides: Partial<LocationFactoryOutput> = {}): LocationFactoryOutput => ({
-  name: faker.company.name() + ' Warehouse',
+export const locationFactory = (
+  overrides: Partial<LocationFactoryOutput> = {},
+): LocationFactoryOutput => ({
+  name: faker.company.name() + " Warehouse",
   address: faker.location.streetAddress(),
   city: faker.location.city(),
   state: faker.location.state(),

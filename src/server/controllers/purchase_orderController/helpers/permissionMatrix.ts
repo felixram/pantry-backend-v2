@@ -1,6 +1,10 @@
 import { TRPCError } from "@trpc/server";
 import { ORDER_STATUS, type orderSatus } from "../../../../types/orders.ts";
-import { ROLES, hasElevatedRole, type userRoles } from "../../../../types/user.ts";
+import {
+  ROLES,
+  hasElevatedRole,
+  type userRoles,
+} from "../../../../types/user.ts";
 
 /**
  * Purchase Order Permission Actions
@@ -71,8 +75,20 @@ const PERMISSION_MATRIX: Record<
   },
   [ORDER_STATUS.approved]: {
     [ROLES.user]: ["view"],
-    [ROLES.manager]: ["view", "mark_ordered", "cancel", "unlock", "email_supplier"],
-    [ROLES.admin]: ["view", "mark_ordered", "cancel", "unlock", "email_supplier"],
+    [ROLES.manager]: [
+      "view",
+      "mark_ordered",
+      "cancel",
+      "unlock",
+      "email_supplier",
+    ],
+    [ROLES.admin]: [
+      "view",
+      "mark_ordered",
+      "cancel",
+      "unlock",
+      "email_supplier",
+    ],
   },
   [ORDER_STATUS.ordered]: {
     [ROLES.user]: ["view", "mark_received"],
@@ -119,7 +135,7 @@ const PERMISSION_MATRIX: Record<
 export function canPerformAction(
   role: userRoles,
   status: orderSatus | string,
-  action: POPermissionAction
+  action: POPermissionAction,
 ): boolean {
   const statusPermissions = PERMISSION_MATRIX[status];
   if (!statusPermissions) {
@@ -145,7 +161,7 @@ export function canPerformAction(
 export function validatePermission(
   role: userRoles,
   status: orderSatus | string,
-  action: POPermissionAction
+  action: POPermissionAction,
 ): void {
   if (!canPerformAction(role, status, action)) {
     const errorMessages: Record<POPermissionAction, string> = {
@@ -168,7 +184,9 @@ export function validatePermission(
 
     throw new TRPCError({
       code: "FORBIDDEN",
-      message: errorMessages[action] || `Action '${action}' not allowed for ${role} role on ${status} status`,
+      message:
+        errorMessages[action] ||
+        `Action '${action}' not allowed for ${role} role on ${status} status`,
     });
   }
 }
@@ -182,7 +200,7 @@ export function validatePermission(
  */
 export function getAllowedActions(
   role: userRoles,
-  status: orderSatus | string
+  status: orderSatus | string,
 ): POPermissionAction[] {
   const statusPermissions = PERMISSION_MATRIX[status];
   if (!statusPermissions) {
@@ -203,7 +221,7 @@ export function getAllowedActions(
  */
 export function isTerminalStatusForRole(
   status: orderSatus | string,
-  role: userRoles
+  role: userRoles,
 ): boolean {
   // RECEIVED and CANCELLED are always terminal
   if (status === ORDER_STATUS.received || status === ORDER_STATUS.cancelled) {
@@ -228,7 +246,7 @@ export function isTerminalStatusForRole(
  */
 export function canModifyItems(
   role: userRoles,
-  status: orderSatus | string
+  status: orderSatus | string,
 ): boolean {
   return canPerformAction(role, status, "edit_items");
 }
@@ -243,7 +261,7 @@ export function canModifyItems(
  */
 export function canModifyHeader(
   role: userRoles,
-  status: orderSatus | string
+  status: orderSatus | string,
 ): boolean {
   return canPerformAction(role, status, "edit_header");
 }
@@ -257,7 +275,7 @@ export function canModifyHeader(
  */
 export function canUnlockPO(
   status: orderSatus | string,
-  role: userRoles
+  role: userRoles,
 ): boolean {
   return status === ORDER_STATUS.approved && hasElevatedRole(role);
 }
@@ -271,7 +289,7 @@ export function canUnlockPO(
  */
 export function canLockPO(
   po: { status: string; is_unlocked: boolean },
-  role: userRoles
+  role: userRoles,
 ): boolean {
   return (
     po.status === ORDER_STATUS.approved &&
@@ -290,7 +308,7 @@ export function canLockPO(
  */
 export function canEditUnlockedPO(
   po: { status: string; is_unlocked: boolean },
-  role: userRoles
+  role: userRoles,
 ): boolean {
   return (
     po.status === ORDER_STATUS.approved &&
@@ -322,7 +340,7 @@ export function canEditUnlockedPO(
  */
 export function computeAllowedActions(
   po: { status: string; is_unlocked: boolean },
-  role: userRoles
+  role: userRoles,
 ): POPermissionAction[] {
   const actions = new Set(getAllowedActions(role, po.status));
   if (po.is_unlocked) {

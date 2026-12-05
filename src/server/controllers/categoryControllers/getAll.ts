@@ -35,8 +35,8 @@ export const getAllCategoryProcedure = authedProcedure
             ? ilike(Category.name, `%${input.search}%`)
             : input.id
               ? eq(Category.id, input.id)
-              : sql`TRUE`
-        )
+              : sql`TRUE`,
+        ),
       )
       .limit(input.limit)
       .offset(input.offset);

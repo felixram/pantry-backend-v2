@@ -1,7 +1,15 @@
-import { index, pgTable, real, text, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core"
-import { createdAt, deletedAt, id, updatedAt } from "../schemaHelpers.ts"
-import { relations, sql } from "drizzle-orm"
-import { Tenant } from "./tenant.ts"
+import {
+  index,
+  pgTable,
+  real,
+  text,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+import { createdAt, deletedAt, id, updatedAt } from "../schemaHelpers.ts";
+import { relations, sql } from "drizzle-orm";
+import { Tenant } from "./tenant.ts";
 
 export const TaxRate = pgTable(
   "tax_rate",
@@ -24,12 +32,12 @@ export const TaxRate = pgTable(
     uniqueIndex("tax_rate_tenant_name_unique")
       .on(t.tenant_id, t.name)
       .where(sql`"deletedAt" IS NULL`),
-  ]
-)
+  ],
+);
 
 export const TaxRateRelations = relations(TaxRate, ({ one }) => ({
   tenant: one(Tenant, {
     fields: [TaxRate.tenant_id],
     references: [Tenant.id],
   }),
-}))
+}));

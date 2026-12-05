@@ -29,6 +29,7 @@ describe("unit | stockStatus.computeStockStatus (single source of truth, replace
       "OK",
     );
   });
+
   it("a negative qty is always OUT_OF_STOCK, regardless minimum level", () => {
     expect(computeStockStatus({ qty: -1, minimumStockLevel: 2 })).toBe(
       "OUT_OF_STOCK",
@@ -37,6 +38,7 @@ describe("unit | stockStatus.computeStockStatus (single source of truth, replace
       "OUT_OF_STOCK",
     );
   });
+
   describe("expectedUsage adjustment (used by getSuggestedPOs)", () => {
     it("when omitted, behaves byte-identical to the plain qty-only formula", () => {
       expect(computeStockStatus({ qty: 10, minimumStockLevel: 5 })).toBe(

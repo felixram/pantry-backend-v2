@@ -1,21 +1,21 @@
-import pino from "pino"
+import pino from "pino";
 
 type LoggerConfig = {
-  level: string
+  level: string;
   transport?: {
-    target: string
+    target: string;
     options: {
-      colorize: boolean
-      singleLine: boolean
-      translateTime: string
-    }
-  }
-}
+      colorize: boolean;
+      singleLine: boolean;
+      translateTime: string;
+    };
+  };
+};
 
 // Create logger instance for structured logging
 const config: LoggerConfig = {
   level: process.env.LOG_LEVEL || "info",
-}
+};
 
 if (process.env.NODE_ENV !== "production") {
   config.transport = {
@@ -25,11 +25,10 @@ if (process.env.NODE_ENV !== "production") {
       singleLine: false,
       translateTime: "SYS:standard",
     },
-  }
+  };
 }
 
-const logger = pino(config as Parameters<typeof pino>[0])
+const logger = pino(config as Parameters<typeof pino>[0]);
 
-export { logger }
-export default logger
-
+export { logger };
+export default logger;

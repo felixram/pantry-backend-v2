@@ -1,10 +1,15 @@
-import { z } from "zod"
-import { clerkClient } from "@clerk/express"
-import { ROLES, STATUS, isLocationScoped, toClerkOrgRole } from "../../../types/user.ts"
-import { adminMutation } from "../../trpc.ts"
-import { User } from "../../../db/schema/users.ts"
-import { and, eq } from "drizzle-orm"
-import { TRPCError } from "@trpc/server"
+import { z } from "zod";
+import { clerkClient } from "@clerk/express";
+import {
+  ROLES,
+  STATUS,
+  isLocationScoped,
+  toClerkOrgRole,
+} from "../../../types/user.ts";
+import { adminMutation } from "../../trpc.ts";
+import { User } from "../../../db/schema/users.ts";
+import { and, eq } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
 
 // Admin/manager updates to another user's role/status/location. Credentials
 // are Clerk's job now (no more password field). The local `role` column is
@@ -18,25 +23,25 @@ export const adminUpdateProcedure = adminMutation
       role: z.enum(Object.values(ROLES)).optional(),
       status: z.enum(Object.values(STATUS)).optional(),
       location_id: z.string().uuid().nullable().optional(), // Nullable to clear, optional to skip
-    })
+    }),
   )
   .mutation(async ({ input, ctx }) => {
     if (!ctx.tenantId) {
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "Tenant context required",
-      })
+      });
     }
 
     const existingUser = await ctx.db.query.User.findFirst({
       where: and(eq(User.id, input.userId), eq(User.tenant_id, ctx.tenantId)),
-    })
+    });
 
     if (!existingUser || existingUser.deletedAt) {
       throw new TRPCError({
         code: "NOT_FOUND",
         message: "User not found.",
-      })
+      });
     }
 
     // MANAGER restrictions: cannot promote to admin, can only manage users at their location
@@ -45,65 +50,65 @@ export const adminUpdateProcedure = adminMutation
         throw new TRPCError({
           code: "FORBIDDEN",
           message: "Managers can only assign the user role",
-        })
+        });
       }
       if (existingUser.location_id !== ctx.userLocationId) {
         throw new TRPCError({
           code: "FORBIDDEN",
           message: "Managers can only manage users in their own location",
-        })
+        });
       }
       if (input.location_id !== undefined) {
         throw new TRPCError({
           code: "FORBIDDEN",
           message: "Managers cannot change user locations",
-        })
+        });
       }
     }
 
     const updateData: Partial<typeof existingUser> & { updatedAt: Date } = {
       updatedAt: new Date(Date.now()),
-    }
+    };
 
-    if (input.status) updateData.status = input.status
+    if (input.status) updateData.status = input.status;
 
     // Handle location_id updates with role-based validation
     if (input.location_id !== undefined) {
       // Determine the effective role after this update
-      const effectiveRole = input.role || existingUser.role
+      const effectiveRole = input.role || existingUser.role;
 
       // Validate: location-scoped roles must have a location, ADMIN cannot have one
       if (isLocationScoped(effectiveRole) && !input.location_id) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "This role must be assigned to a location",
-        })
+        });
       }
 
       if (effectiveRole === ROLES.admin && input.location_id) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "Admin users cannot be assigned to a specific location",
-        })
+        });
       }
 
-      updateData.location_id = input.location_id
+      updateData.location_id = input.location_id;
     }
 
     // Also validate if only role is changing (location consistency check)
     if (input.role && input.location_id === undefined) {
-      const currentLocationId = existingUser.location_id
+      const currentLocationId = existingUser.location_id;
 
       if (isLocationScoped(input.role) && !currentLocationId) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "Cannot change to this role without assigning a location",
-        })
+        });
       }
 
       if (input.role === ROLES.admin && currentLocationId) {
         // Auto-clear location when promoting to admin
-        updateData.location_id = null
+        updateData.location_id = null;
       }
     }
 
@@ -111,29 +116,30 @@ export const adminUpdateProcedure = adminMutation
       if (!ctx.clerkOrgId || !existingUser.clerk_user_id) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "This user hasn't accepted their invitation yet, so their role can't be changed.",
-        })
+          message:
+            "This user hasn't accepted their invitation yet, so their role can't be changed.",
+        });
       }
       await clerkClient.organizations.updateOrganizationMembership({
         organizationId: ctx.clerkOrgId,
         userId: existingUser.clerk_user_id,
         role: toClerkOrgRole(input.role),
-      })
-      updateData.role = input.role
+      });
+      updateData.role = input.role;
     }
 
     const [updatedUser] = await ctx.db
       .update(User)
       .set(updateData)
       .where(and(eq(User.id, input.userId), eq(User.tenant_id, ctx.tenantId)))
-      .returning()
+      .returning();
 
     if (!updatedUser) {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "Failed to update user.",
-      })
+      });
     }
 
-    return { message: "User updated!" }
-  })
+    return { message: "User updated!" };
+  });

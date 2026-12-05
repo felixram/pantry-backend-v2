@@ -1,4 +1,11 @@
-import { boolean, index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  pgTable,
+  text,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { id, createdAt, updatedAt, deletedAt } from "../schemaHelpers.ts";
 import { Category } from "./category.ts";
 import { Supplier } from "./supplier.ts";

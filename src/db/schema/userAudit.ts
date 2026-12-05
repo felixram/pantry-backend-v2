@@ -1,9 +1,9 @@
-import { index, pgTable, text, uuid } from "drizzle-orm/pg-core"
-import { createdAt, id } from "../schemaHelpers.ts"
-import { User } from "./users.ts"
-import { Location } from "./location.ts"
-import { Tenant } from "./tenant.ts"
-import { relations } from "drizzle-orm"
+import { index, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { createdAt, id } from "../schemaHelpers.ts";
+import { User } from "./users.ts";
+import { Location } from "./location.ts";
+import { Tenant } from "./tenant.ts";
+import { relations } from "drizzle-orm";
 
 // Currently written only by userControllers/hardDelete.ts. Hard delete is a
 // single irreversible action (unlike Category/Product/Supplier's soft-delete
@@ -33,7 +33,9 @@ export const UserAudit = pgTable(
     // Denormalized so a MANAGER's view can be scoped to their own location
     // (mirrors getPendingInvitations/resendInvitation/revokeInvitation)
     // even after the target user row — and its location_id — is gone.
-    targetLocationId: uuid().references(() => Location.id, { onDelete: "set null" }),
+    targetLocationId: uuid().references(() => Location.id, {
+      onDelete: "set null",
+    }),
     reason: text().notNull(),
     createdAt,
   },
@@ -43,7 +45,7 @@ export const UserAudit = pgTable(
     index().on(userAudit.targetUserId),
     index().on(userAudit.actorUserId),
   ],
-)
+);
 
 export const UserAuditRelations = relations(UserAudit, ({ one }) => ({
   target: one(User, {
@@ -60,4 +62,4 @@ export const UserAuditRelations = relations(UserAudit, ({ one }) => ({
     fields: [UserAudit.tenant_id],
     references: [Tenant.id],
   }),
-}))
+}));

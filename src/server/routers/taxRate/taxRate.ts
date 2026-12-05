@@ -7,9 +7,9 @@ import {
   restoreTaxRateProcedure,
   getDeletedTaxRatesProcedure,
   getTaxRateAuditLogProcedure,
-} from "../../controllers/taxRateControllers/index.ts"
+} from "../../controllers/taxRateControllers/index.ts";
 
-import { t } from "../../trpc.ts"
+import { t } from "../../trpc.ts";
 
 export const taxRateRouter = t.router({
   create: createTaxRateProcedure,
@@ -20,4 +20,4 @@ export const taxRateRouter = t.router({
   restore: restoreTaxRateProcedure,
   getDeleted: getDeletedTaxRatesProcedure,
   getAuditLog: getTaxRateAuditLogProcedure,
-})
+});

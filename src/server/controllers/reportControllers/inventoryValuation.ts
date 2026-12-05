@@ -8,7 +8,11 @@ import { Category } from "../../../db/schema/category.ts";
 import { eq, sql, and, isNull } from "drizzle-orm";
 import { getLocationFilter } from "../../../utils/locationFilter.ts";
 import { TRPCError } from "@trpc/server";
-import { getBaseUnitCost, findBaseUnit, findUnit } from "../../../utils/unitConversion.ts";
+import {
+  getBaseUnitCost,
+  findBaseUnit,
+  findUnit,
+} from "../../../utils/unitConversion.ts";
 import { getTenantDefaultCurrency } from "../../../utils/resolveCurrency.ts";
 
 export const inventoryValuation = strictAdminProcedure
@@ -17,7 +21,7 @@ export const inventoryValuation = strictAdminProcedure
       location_id: z.string().optional(),
       category_id: z.string().optional(),
       sortByPercentage: z.enum(["asc", "desc"]).optional(),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -31,11 +35,14 @@ export const inventoryValuation = strictAdminProcedure
     const locationFilter = getLocationFilter(
       ctx.user!,
       ctx.userLocationId,
-      input.location_id
+      input.location_id,
     );
 
     // Build conditions - always filter by tenant, exclude archived
-    const conditions = [eq(Stock.tenant_id, ctx.tenantId), isNull(Stock.deletedAt)];
+    const conditions = [
+      eq(Stock.tenant_id, ctx.tenantId),
+      isNull(Stock.deletedAt),
+    ];
     if (locationFilter) {
       conditions.push(eq(Stock.location_id, locationFilter));
     }
@@ -60,18 +67,50 @@ export const inventoryValuation = strictAdminProcedure
     // above (unlike lowStockReport, which already excludes deleted
     // locations), so an archived location/product would otherwise still
     // inflate the total and appear in the by_location/by_product breakdown.
-    const activeStocks = allStocks.filter((stock) => !stock.location?.deletedAt && !stock.product?.deletedAt);
+    const activeStocks = allStocks.filter(
+      (stock) => !stock.location?.deletedAt && !stock.product?.deletedAt,
+    );
 
     // Filter by category if provided
     const stocks = input.category_id
-      ? activeStocks.filter((stock) => stock.product?.category?.id === input.category_id)
+      ? activeStocks.filter(
+          (stock) => stock.product?.category?.id === input.category_id,
+        )
       : activeStocks;
 
     // Calculate aggregates in application (necessary because of cost price calculation)
     let totalValue = 0;
-    const byLocation: Record<string, { location_id: string; location_name: string; item_count: number; total_value: number }> = {};
-    const byCategory: Record<string, { category_id: string; category_name: string; item_count: number; total_value: number }> = {};
-    const byProduct: Record<string, { product_id: string; product_name: string; qty: number; cost_price: number; total_value: number; item_count: number; unit_name: string | null; display_factor: number }> = {};
+    const byLocation: Record<
+      string,
+      {
+        location_id: string;
+        location_name: string;
+        item_count: number;
+        total_value: number;
+      }
+    > = {};
+    const byCategory: Record<
+      string,
+      {
+        category_id: string;
+        category_name: string;
+        item_count: number;
+        total_value: number;
+      }
+    > = {};
+    const byProduct: Record<
+      string,
+      {
+        product_id: string;
+        product_name: string;
+        qty: number;
+        cost_price: number;
+        total_value: number;
+        item_count: number;
+        unit_name: string | null;
+        display_factor: number;
+      }
+    > = {};
 
     for (const stock of stocks) {
       const product = stock.product;
@@ -83,7 +122,11 @@ export const inventoryValuation = strictAdminProcedure
       // Stock qty is in base units. We need cost per base unit.
       const costPerBaseUnit =
         costPriceUnit && product?.unitConversions
-          ? getBaseUnitCost(rawCostPrice, product.unitConversions, costPriceUnit)
+          ? getBaseUnitCost(
+              rawCostPrice,
+              product.unitConversions,
+              costPriceUnit,
+            )
           : rawCostPrice;
 
       const itemValue = stock.qty * costPerBaseUnit;
@@ -121,11 +164,13 @@ export const inventoryValuation = strictAdminProcedure
       if (!byProduct[productKey]) {
         // Determine display unit: use stock's display_unit or fall back to base unit
         const conversions = product?.unitConversions;
-        const explicit = stock.display_unit && conversions
-          ? findUnit(conversions, stock.display_unit)
-          : undefined;
+        const explicit =
+          stock.display_unit && conversions
+            ? findUnit(conversions, stock.display_unit)
+            : undefined;
         const fallback = conversions ? findBaseUnit(conversions) : undefined;
-        const display = explicit && explicit.conversion_factor > 0 ? explicit : fallback;
+        const display =
+          explicit && explicit.conversion_factor > 0 ? explicit : fallback;
         const unitName = display?.unit_name ?? null;
         const displayFactor = display?.conversion_factor ?? 1;
 
@@ -156,16 +201,21 @@ export const inventoryValuation = strictAdminProcedure
       percentage: totalValue > 0 ? (item.total_value / totalValue) * 100 : 0,
     }));
 
-    const productArray = Object.values(byProduct).map(({ display_factor, ...item }) => ({
-      ...item,
-      qty: parseFloat((item.qty / display_factor).toFixed(2)),
-      percentage: totalValue > 0 ? (item.total_value / totalValue) * 100 : 0,
-    }));
+    const productArray = Object.values(byProduct).map(
+      ({ display_factor, ...item }) => ({
+        ...item,
+        qty: parseFloat((item.qty / display_factor).toFixed(2)),
+        percentage: totalValue > 0 ? (item.total_value / totalValue) * 100 : 0,
+      }),
+    );
 
     // Sort by percentage if requested
-    const sortFn = (input.sortByPercentage === "asc")
-      ? (a: { percentage: number }, b: { percentage: number }) => a.percentage - b.percentage
-      : (a: { percentage: number }, b: { percentage: number }) => b.percentage - a.percentage;
+    const sortFn =
+      input.sortByPercentage === "asc"
+        ? (a: { percentage: number }, b: { percentage: number }) =>
+            a.percentage - b.percentage
+        : (a: { percentage: number }, b: { percentage: number }) =>
+            b.percentage - a.percentage;
 
     locationArray.sort(sortFn);
     categoryArray.sort(sortFn);

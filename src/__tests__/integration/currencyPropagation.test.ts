@@ -19,7 +19,11 @@ import {
 
 const createCaller = t.createCallerFactory(appRouter);
 
-function caller(user: { id: string; role: string }, tenantId: string, isDemoTenant = false) {
+function caller(
+  user: { id: string; role: string },
+  tenantId: string,
+  isDemoTenant = false,
+) {
   return createCaller({
     req: {} as never,
     res: {} as never,
@@ -46,7 +50,10 @@ describe("integration | multi-currency propagation", () => {
     const tenantId = await getOrCreateTestTenant();
     const admin = await createTestUser({ role: ROLES.admin, email: "a@x.com" });
     const location = await createTestLocation();
-    const supplier = await createTestSupplier({ name: "EUR Supplier", currency: "EUR" });
+    const supplier = await createTestSupplier({
+      name: "EUR Supplier",
+      currency: "EUR",
+    });
     const product = await createTestProduct({ name: "Thing" });
 
     const res = await caller(admin!, tenantId).purchaseOrder.createWithItems({
@@ -55,13 +62,19 @@ describe("integration | multi-currency propagation", () => {
       items: [{ product_id: product!.id, qty: 2, unit_price: 5 }],
     });
 
-    const [po] = await db.select().from(PurchaseOrder).where(eq(PurchaseOrder.id, res.purchaseOrderId));
+    const [po] = await db
+      .select()
+      .from(PurchaseOrder)
+      .where(eq(PurchaseOrder.id, res.purchaseOrderId));
     expect(po!.currency).toBe("EUR");
   });
 
   it("createWithItems falls back to the tenant default when the supplier has none", async () => {
     const tenantId = await getOrCreateTestTenant();
-    await db.update(Tenant).set({ default_currency: "GBP" }).where(eq(Tenant.id, tenantId));
+    await db
+      .update(Tenant)
+      .set({ default_currency: "GBP" })
+      .where(eq(Tenant.id, tenantId));
     const admin = await createTestUser({ role: ROLES.admin, email: "a@x.com" });
     const location = await createTestLocation();
     const supplier = await createTestSupplier({ name: "No-currency Supplier" });
@@ -73,7 +86,10 @@ describe("integration | multi-currency propagation", () => {
       items: [{ product_id: product!.id, qty: 1, unit_price: 3 }],
     });
 
-    const [po] = await db.select().from(PurchaseOrder).where(eq(PurchaseOrder.id, res.purchaseOrderId));
+    const [po] = await db
+      .select()
+      .from(PurchaseOrder)
+      .where(eq(PurchaseOrder.id, res.purchaseOrderId));
     expect(po!.currency).toBe("GBP");
   });
 
@@ -122,32 +138,52 @@ describe("integration | multi-currency propagation", () => {
 
   it("tenant.updateSettings persists, validates, and is gated", async () => {
     const tenantId = await getOrCreateTestTenant();
-    const admin = await createTestUser({ role: ROLES.admin, email: "admin@x.com" });
-    const manager = await createTestUser({ role: ROLES.manager, email: "mgr@x.com" });
+    const admin = await createTestUser({
+      role: ROLES.admin,
+      email: "admin@x.com",
+    });
+    const manager = await createTestUser({
+      role: ROLES.manager,
+      email: "mgr@x.com",
+    });
 
-    const ok = await caller(admin!, tenantId).tenant.updateSettings({ default_currency: "eur" });
+    const ok = await caller(admin!, tenantId).tenant.updateSettings({
+      default_currency: "eur",
+    });
     expect(ok.default_currency).toBe("EUR");
 
     const read = await caller(admin!, tenantId).tenant.getSettings();
     expect(read.default_currency).toBe("EUR");
 
     await expect(
-      caller(admin!, tenantId).tenant.updateSettings({ default_currency: "BANANA" }),
+      caller(admin!, tenantId).tenant.updateSettings({
+        default_currency: "BANANA",
+      }),
     ).rejects.toThrow(/unsupported/i);
 
     await expect(
-      caller(manager!, tenantId).tenant.updateSettings({ default_currency: "USD" }),
+      caller(manager!, tenantId).tenant.updateSettings({
+        default_currency: "USD",
+      }),
     ).rejects.toThrow();
 
     await expect(
-      caller(admin!, tenantId, true).tenant.updateSettings({ default_currency: "USD" }),
+      caller(admin!, tenantId, true).tenant.updateSettings({
+        default_currency: "USD",
+      }),
     ).rejects.toThrow(/demo/i);
   });
 
   it("report.purchaseOrderSummary filters to one currency and reports the excluded count", async () => {
     const tenantId = await getOrCreateTestTenant();
-    await db.update(Tenant).set({ default_currency: "USD" }).where(eq(Tenant.id, tenantId));
-    const admin = await createTestUser({ role: ROLES.admin, email: "admin@x.com" });
+    await db
+      .update(Tenant)
+      .set({ default_currency: "USD" })
+      .where(eq(Tenant.id, tenantId));
+    const admin = await createTestUser({
+      role: ROLES.admin,
+      email: "admin@x.com",
+    });
     const location = await createTestLocation();
     const supplier = await createTestSupplier({ name: "S" });
 
@@ -162,7 +198,9 @@ describe("integration | multi-currency propagation", () => {
       });
     }
 
-    const summary = await caller(admin!, tenantId).report.purchaseOrderSummary({ limit: 100 });
+    const summary = await caller(admin!, tenantId).report.purchaseOrderSummary({
+      limit: 100,
+    });
     expect(summary.currency).toBe("USD");
     expect(summary.total_orders).toBe(2);
     expect(summary.excluded_count).toBe(1);

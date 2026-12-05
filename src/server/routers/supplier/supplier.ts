@@ -7,9 +7,9 @@ import {
   restoreSupplierProcedure,
   getDeletedSuppliersProcedure,
   getSupplierAuditLogProcedure,
-} from "../../controllers/supplierControllers/index.ts"
+} from "../../controllers/supplierControllers/index.ts";
 
-import { t } from "../../trpc.ts"
+import { t } from "../../trpc.ts";
 
 export const supplierRouter = t.router({
   create: createSupplierProcedure,
@@ -20,4 +20,4 @@ export const supplierRouter = t.router({
   restore: restoreSupplierProcedure,
   getDeleted: getDeletedSuppliersProcedure,
   getAuditLog: getSupplierAuditLogProcedure,
-})
+});

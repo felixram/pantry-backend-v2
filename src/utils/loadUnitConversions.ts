@@ -1,15 +1,15 @@
-import { eq, and } from "drizzle-orm"
-import { TRPCError } from "@trpc/server"
-import { ProductUnitConversion } from "../db/schema/productUnitConversion.ts"
-import type { UnitConversion } from "./unitConversion.ts"
+import { eq, and } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import { ProductUnitConversion } from "../db/schema/productUnitConversion.ts";
+import type { UnitConversion } from "./unitConversion.ts";
 
 type DbLike = {
   query: {
     ProductUnitConversion: {
-      findMany: (args: any) => Promise<any[]>
-    }
-  }
-}
+      findMany: (args: any) => Promise<any[]>;
+    };
+  };
+};
 
 /**
  * Load all unit conversions for a product within a tenant.
@@ -25,7 +25,7 @@ export async function loadUnitConversions(
       eq(ProductUnitConversion.product_id, productId),
       eq(ProductUnitConversion.tenant_id, tenantId),
     ),
-  })
+  });
 }
 
 /**
@@ -41,18 +41,26 @@ export async function resolveUnitFactor(
   productId: string,
   tenantId: string,
   unitName: string | null | undefined,
-): Promise<{ conversions: UnitConversion[]; factor: number; effectiveUnit: string | null }> {
+): Promise<{
+  conversions: UnitConversion[];
+  factor: number;
+  effectiveUnit: string | null;
+}> {
   if (!unitName) {
-    const conversions = await loadUnitConversions(db, productId, tenantId)
-    return { conversions, factor: 1, effectiveUnit: null }
+    const conversions = await loadUnitConversions(db, productId, tenantId);
+    return { conversions, factor: 1, effectiveUnit: null };
   }
-  const conversions = await loadUnitConversions(db, productId, tenantId)
-  const conv = conversions.find((c) => c.unit_name === unitName)
+  const conversions = await loadUnitConversions(db, productId, tenantId);
+  const conv = conversions.find((c) => c.unit_name === unitName);
   if (!conv) {
     throw new TRPCError({
       code: "BAD_REQUEST",
       message: `Unit "${unitName}" not found for this product`,
-    })
+    });
   }
-  return { conversions, factor: conv.conversion_factor, effectiveUnit: unitName }
+  return {
+    conversions,
+    factor: conv.conversion_factor,
+    effectiveUnit: unitName,
+  };
 }

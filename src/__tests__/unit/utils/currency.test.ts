@@ -82,7 +82,10 @@ describe("unit | currency + formatMoney mirrors stay byte-identical", () => {
   const pairs: Array<[string, string]> = [
     ["types/currency.ts", "../v2/src/lib/currency.ts"],
     ["utils/formatMoney.ts", "../v2/src/lib/formatMoney.ts"],
-    ["types/stockAdjustmentReason.ts", "../v2/src/lib/stockAdjustmentReason.ts"],
+    [
+      "types/stockAdjustmentReason.ts",
+      "../v2/src/lib/stockAdjustmentReason.ts",
+    ],
   ];
 
   for (const [serverRel, clientRel] of pairs) {
@@ -92,7 +95,9 @@ describe("unit | currency + formatMoney mirrors stay byte-identical", () => {
     // parity check only runs in a local dev tree where both live side by side.
     const runOrSkip = existsSync(clientPath) ? it : it.skip;
     runOrSkip(`${serverRel} === ${clientRel}`, () => {
-      expect(readFileSync(clientPath, "utf8")).toBe(readFileSync(serverPath, "utf8"));
+      expect(readFileSync(clientPath, "utf8")).toBe(
+        readFileSync(serverPath, "utf8"),
+      );
     });
   }
 });

@@ -1,8 +1,8 @@
-import { adminMutation } from "../../trpc.ts"
-import { z } from "zod"
-import { Supplier } from "../../../db/schema/supplier.ts"
-import { TRPCError } from "@trpc/server"
-import { normalizeCurrency } from "../../../types/currency.ts"
+import { adminMutation } from "../../trpc.ts";
+import { z } from "zod";
+import { Supplier } from "../../../db/schema/supplier.ts";
+import { TRPCError } from "@trpc/server";
+import { normalizeCurrency } from "../../../types/currency.ts";
 
 // adminMutation (elevated role) — suppliers are shared reference data;
 // mutating them moved out of authedMutation so USER can no longer
@@ -26,17 +26,17 @@ export const createSupplierProcedure = adminMutation
       // ISO 4217, or "" / omitted to inherit the tenant default.
       currency: z.string().max(8).optional(),
       notes: z.string().optional(),
-    })
+    }),
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "Tenant context required",
-      })
+      });
     }
 
-    const { currency, ...rest } = input
+    const { currency, ...rest } = input;
     const [supplier] = await ctx.db
       .insert(Supplier)
       .values({
@@ -44,6 +44,6 @@ export const createSupplierProcedure = adminMutation
         currency: currency ? normalizeCurrency(currency) : null,
         tenant_id: ctx.tenantId,
       })
-      .returning()
-    return { message: "Supplier successfully created!", supplier }
-  })
+      .returning();
+    return { message: "Supplier successfully created!", supplier };
+  });

@@ -1,14 +1,14 @@
 interface InventoryCountReminderParams {
-  userName: string
-  magicLink: string
-  orgName: string
-  weekIdentifier: string
+  userName: string;
+  magicLink: string;
+  orgName: string;
+  weekIdentifier: string;
 }
 
 export function getInventoryCountReminderHtml(
   params: InventoryCountReminderParams,
 ): string {
-  const { userName, magicLink, orgName, weekIdentifier } = params
+  const { userName, magicLink, orgName, weekIdentifier } = params;
 
   return `
 <!DOCTYPE html>
@@ -101,13 +101,13 @@ export function getInventoryCountReminderHtml(
   </table>
 </body>
 </html>
-`
+`;
 }
 
 export function getInventoryCountReminderText(
   params: InventoryCountReminderParams,
 ): string {
-  const { userName, magicLink, orgName, weekIdentifier } = params
+  const { userName, magicLink, orgName, weekIdentifier } = params;
 
   return `
 Hi ${userName},
@@ -121,5 +121,5 @@ Start count: ${magicLink}
 This link expires in 24 hours. If it has expired, contact your admin.
 
 — Vantory
-`.trim()
+`.trim();
 }

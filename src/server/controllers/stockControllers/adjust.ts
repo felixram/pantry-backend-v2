@@ -36,7 +36,10 @@ export const adjustStock = authedMutation
   )
   .mutation(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant context required" });
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Tenant context required",
+      });
     }
 
     const reasonCode = input.reason_code ?? STOCK_ADJUSTMENT_REASON.other;
@@ -50,11 +53,17 @@ export const adjustStock = authedMutation
 
     return await ctx.db.transaction(async (tx) => {
       const stock = await tx.query.Stock.findFirst({
-        where: and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId!)),
+        where: and(
+          eq(Stock.id, input.stock_id),
+          eq(Stock.tenant_id, ctx.tenantId!),
+        ),
       });
 
       if (!stock) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Stock record not found" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Stock record not found",
+        });
       }
       if (stock.deletedAt) {
         throw new TRPCError({
@@ -72,7 +81,8 @@ export const adjustStock = authedMutation
         input.unit_name,
       );
 
-      const enteredQty = input.mode === "set" ? input.target_qty! : input.change_qty!;
+      const enteredQty =
+        input.mode === "set" ? input.target_qty! : input.change_qty!;
 
       let oldQty: number;
       let newQty: number;
@@ -96,7 +106,12 @@ export const adjustStock = authedMutation
         const [locked] = await tx
           .select({ qty: Stock.qty })
           .from(Stock)
-          .where(and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId!)))
+          .where(
+            and(
+              eq(Stock.id, input.stock_id),
+              eq(Stock.tenant_id, ctx.tenantId!),
+            ),
+          )
           .for("update");
 
         oldQty = locked!.qty;
@@ -107,7 +122,12 @@ export const adjustStock = authedMutation
         await tx
           .update(Stock)
           .set({ qty: targetBase })
-          .where(and(eq(Stock.id, input.stock_id), eq(Stock.tenant_id, ctx.tenantId!)));
+          .where(
+            and(
+              eq(Stock.id, input.stock_id),
+              eq(Stock.tenant_id, ctx.tenantId!),
+            ),
+          );
       } else {
         baseChangeQty = input.unit_name
           ? toBaseUnits(input.change_qty!, conversions, input.unit_name)

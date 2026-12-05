@@ -2,7 +2,10 @@ import { z } from "zod";
 import { adminProcedure } from "../../trpc.ts";
 import { TRPCError } from "@trpc/server";
 import { and, eq } from "drizzle-orm";
-import { InventoryCountSession, INVENTORY_COUNT_STATUS } from "../../../db/schema/inventoryCountSession.ts";
+import {
+  InventoryCountSession,
+  INVENTORY_COUNT_STATUS,
+} from "../../../db/schema/inventoryCountSession.ts";
 import { isLocationScoped } from "../../../types/user.ts";
 import { fromBaseUnits, tryGetFactor } from "../../../utils/unitConversion.ts";
 
@@ -10,7 +13,10 @@ export const getCountReviewDetail = adminProcedure
   .input(z.object({ session_id: z.string().uuid() }))
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "Tenant context required" });
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Tenant context required",
+      });
     }
 
     const session = await ctx.db.query.InventoryCountSession.findFirst({
@@ -24,11 +30,21 @@ export const getCountReviewDetail = adminProcedure
         entries: {
           with: {
             product: {
-              columns: { id: true, name: true, sku: true, unit: true, defaultUnit: true },
+              columns: {
+                id: true,
+                name: true,
+                sku: true,
+                unit: true,
+                defaultUnit: true,
+              },
               with: {
                 category: { columns: { id: true, name: true } },
                 unitConversions: {
-                  columns: { unit_name: true, conversion_factor: true, is_base_unit: true },
+                  columns: {
+                    unit_name: true,
+                    conversion_factor: true,
+                    is_base_unit: true,
+                  },
                 },
               },
             },
@@ -38,16 +54,29 @@ export const getCountReviewDetail = adminProcedure
     });
 
     if (!session) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "Count session not found" });
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Count session not found",
+      });
     }
 
     // Location-scoped users can only view their own location
-    if (isLocationScoped(ctx.user!.role) && ctx.userLocationId && session.location_id !== ctx.userLocationId) {
-      throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this count session" });
+    if (
+      isLocationScoped(ctx.user!.role) &&
+      ctx.userLocationId &&
+      session.location_id !== ctx.userLocationId
+    ) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "You do not have access to this count session",
+      });
     }
 
     if (session.status !== INVENTORY_COUNT_STATUS.pending_review) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "This session is not pending review" });
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "This session is not pending review",
+      });
     }
 
     return {
@@ -74,7 +103,8 @@ export const getCountReviewDetail = adminProcedure
         // the user's unit so both numbers — and the derived variance — are
         // comparable when rendered side-by-side under the same unit label.
         const conversions = e.product?.unitConversions ?? [];
-        const hasConvertibleUnit = !!e.unit && tryGetFactor(conversions, e.unit) !== undefined;
+        const hasConvertibleUnit =
+          !!e.unit && tryGetFactor(conversions, e.unit) !== undefined;
         const expectedInUnit = hasConvertibleUnit
           ? fromBaseUnits(e.expected_qty, conversions, e.unit!)
           : e.expected_qty;
@@ -90,7 +120,8 @@ export const getCountReviewDetail = adminProcedure
           expected_qty: expectedInUnit,
           counted_qty: e.counted_qty,
           reviewed_qty: e.reviewed_qty,
-          variance: e.counted_qty !== null ? e.counted_qty - expectedInUnit : null,
+          variance:
+            e.counted_qty !== null ? e.counted_qty - expectedInUnit : null,
           unitConversions: conversions,
           // Should never be true on a session that reached review —
           // completeSession blocks submission while any entry is partial —

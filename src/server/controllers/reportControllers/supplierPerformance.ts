@@ -21,7 +21,7 @@ export const supplierPerformance = strictAdminProcedure
       period: z.enum(["week", "month", "quarter", "year"]).default("month"),
       limit: z.number().min(1).max(500).default(100),
       offset: z.number().min(0).default(0),
-    })
+    }),
   )
   .query(async ({ ctx, input }) => {
     if (!ctx.tenantId) {
@@ -62,15 +62,22 @@ export const supplierPerformance = strictAdminProcedure
     }
 
     // Apply location-based access control
-    const locationFilter = getLocationFilter(ctx.user!, ctx.userLocationId, input.location_id);
+    const locationFilter = getLocationFilter(
+      ctx.user!,
+      ctx.userLocationId,
+      input.location_id,
+    );
     if (locationFilter) {
-      conditions.push(eq(PurchaseOrder.destination_location_id, locationFilter));
+      conditions.push(
+        eq(PurchaseOrder.destination_location_id, locationFilter),
+      );
     }
 
     // Currency: never sum across currencies. Default to the tenant default;
     // NULL on legacy rows counts as that default.
     const tenantDefaultCurrency = await getTenantDefaultCurrency(ctx.tenantId);
-    const selectedCurrency = normalizeCurrency(input.currency) ?? tenantDefaultCurrency;
+    const selectedCurrency =
+      normalizeCurrency(input.currency) ?? tenantDefaultCurrency;
 
     const currencyBreakdown = await ctx.db
       .select({ currency: PurchaseOrder.currency, n: count(PurchaseOrder.id) })
@@ -79,7 +86,9 @@ export const supplierPerformance = strictAdminProcedure
       .groupBy(PurchaseOrder.currency);
 
     const availableCurrencies = [
-      ...new Set(currencyBreakdown.map((r) => r.currency || tenantDefaultCurrency)),
+      ...new Set(
+        currencyBreakdown.map((r) => r.currency || tenantDefaultCurrency),
+      ),
     ].sort();
     const excludedCount = currencyBreakdown
       .filter((r) => (r.currency || tenantDefaultCurrency) !== selectedCurrency)
@@ -87,7 +96,10 @@ export const supplierPerformance = strictAdminProcedure
 
     conditions.push(
       selectedCurrency === tenantDefaultCurrency
-        ? or(eq(PurchaseOrder.currency, selectedCurrency), isNull(PurchaseOrder.currency))!
+        ? or(
+            eq(PurchaseOrder.currency, selectedCurrency),
+            isNull(PurchaseOrder.currency),
+          )!
         : eq(PurchaseOrder.currency, selectedCurrency),
     );
 
@@ -104,14 +116,17 @@ export const supplierPerformance = strictAdminProcedure
     });
 
     // Group by supplier
-    const bySupplier: Record<string, {
-      supplier_name: string;
-      total_orders: number;
-      completed_orders: number;
-      cancelled_orders: number;
-      total_value: number;
-      average_order_value: number;
-    }> = {};
+    const bySupplier: Record<
+      string,
+      {
+        supplier_name: string;
+        total_orders: number;
+        completed_orders: number;
+        cancelled_orders: number;
+        total_value: number;
+        average_order_value: number;
+      }
+    > = {};
 
     for (const order of orders) {
       const supplierKey = order.supplier?.id || "unknown";
@@ -136,7 +151,10 @@ export const supplierPerformance = strictAdminProcedure
         bySupplier[supplierKey].completed_orders++;
       }
 
-      if (order.status === ORDER_STATUS.cancelled || order.status === ORDER_STATUS.rejected) {
+      if (
+        order.status === ORDER_STATUS.cancelled ||
+        order.status === ORDER_STATUS.rejected
+      ) {
         bySupplier[supplierKey].cancelled_orders++;
       }
     }
@@ -145,9 +163,10 @@ export const supplierPerformance = strictAdminProcedure
     const performance = Object.values(bySupplier).map((supplier) => ({
       ...supplier,
       total_value: roundToCent(supplier.total_value),
-      average_order_value: supplier.total_orders > 0
-        ? roundToCent(supplier.total_value / supplier.total_orders)
-        : 0,
+      average_order_value:
+        supplier.total_orders > 0
+          ? roundToCent(supplier.total_value / supplier.total_orders)
+          : 0,
     }));
 
     return {

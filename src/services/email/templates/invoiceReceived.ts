@@ -1,28 +1,41 @@
-import { formatMoney } from "../../../utils/formatMoney.ts"
+import { formatMoney } from "../../../utils/formatMoney.ts";
 
 export interface InvoiceReceivedTemplateParams {
-  supplierName: string
-  invoiceTotal: number
-  itemCount: number
-  hasUnmatchedItems: boolean
-  hasDiscrepancies: boolean
-  reviewUrl: string
-  currency?: string | undefined
+  supplierName: string;
+  invoiceTotal: number;
+  itemCount: number;
+  hasUnmatchedItems: boolean;
+  hasDiscrepancies: boolean;
+  reviewUrl: string;
+  currency?: string | undefined;
 }
 
-export function getInvoiceReceivedEmailHtml(params: InvoiceReceivedTemplateParams): string {
-  const { supplierName, invoiceTotal, itemCount, hasUnmatchedItems, hasDiscrepancies, reviewUrl, currency } = params
+export function getInvoiceReceivedEmailHtml(
+  params: InvoiceReceivedTemplateParams,
+): string {
+  const {
+    supplierName,
+    invoiceTotal,
+    itemCount,
+    hasUnmatchedItems,
+    hasDiscrepancies,
+    reviewUrl,
+    currency,
+  } = params;
 
-  const warnings: string[] = []
-  if (hasUnmatchedItems) warnings.push("Some items could not be matched to products")
-  if (hasDiscrepancies) warnings.push("Quantity or price discrepancies detected")
+  const warnings: string[] = [];
+  if (hasUnmatchedItems)
+    warnings.push("Some items could not be matched to products");
+  if (hasDiscrepancies)
+    warnings.push("Quantity or price discrepancies detected");
 
-  const warningHtml = warnings.length > 0
-    ? `<div style="background-color:#451a03;border:1px solid #92400e;border-radius:8px;padding:12px 16px;margin:16px 0;">
+  const warningHtml =
+    warnings.length > 0
+      ? `<div style="background-color:#451a03;border:1px solid #92400e;border-radius:8px;padding:12px 16px;margin:16px 0;">
         <p style="color:#fbbf24;font-weight:600;margin:0 0 8px 0;">⚠️ Attention Required</p>
-        ${warnings.map(w => `<p style="color:#fcd34d;margin:4px 0;">• ${w}</p>`).join("")}
+        ${warnings.map((w) => `<p style="color:#fcd34d;margin:4px 0;">• ${w}</p>`).join("")}
       </div>`
-    : ""
+      : "";
 
   return `
 <!DOCTYPE html>
@@ -69,22 +82,33 @@ export function getInvoiceReceivedEmailHtml(params: InvoiceReceivedTemplateParam
     </div>
   </div>
 </body>
-</html>`
+</html>`;
 }
 
-export function getInvoiceReceivedEmailText(params: InvoiceReceivedTemplateParams): string {
-  const { supplierName, invoiceTotal, itemCount, hasUnmatchedItems, hasDiscrepancies, reviewUrl, currency } = params
+export function getInvoiceReceivedEmailText(
+  params: InvoiceReceivedTemplateParams,
+): string {
+  const {
+    supplierName,
+    invoiceTotal,
+    itemCount,
+    hasUnmatchedItems,
+    hasDiscrepancies,
+    reviewUrl,
+    currency,
+  } = params;
 
-  let text = `New Invoice Received\n\n`
-  text += `A new invoice from ${supplierName} has been processed.\n\n`
-  text += `Supplier: ${supplierName}\n`
-  text += `Total: ${formatMoney(invoiceTotal, currency)}\n`
-  text += `Items: ${itemCount}\n\n`
+  let text = `New Invoice Received\n\n`;
+  text += `A new invoice from ${supplierName} has been processed.\n\n`;
+  text += `Supplier: ${supplierName}\n`;
+  text += `Total: ${formatMoney(invoiceTotal, currency)}\n`;
+  text += `Items: ${itemCount}\n\n`;
 
-  if (hasUnmatchedItems) text += `⚠️ Some items could not be matched to products\n`
-  if (hasDiscrepancies) text += `⚠️ Quantity or price discrepancies detected\n`
+  if (hasUnmatchedItems)
+    text += `⚠️ Some items could not be matched to products\n`;
+  if (hasDiscrepancies) text += `⚠️ Quantity or price discrepancies detected\n`;
 
-  text += `\nReview this invoice: ${reviewUrl}\n`
+  text += `\nReview this invoice: ${reviewUrl}\n`;
 
-  return text
+  return text;
 }

@@ -61,13 +61,26 @@ export async function sendInventoryCountReminders(
       count_reminder_time: Location.count_reminder_time,
       count_reminder_tz: Location.count_reminder_tz,
       count_designated_user_id: Location.count_designated_user_id,
-      last_reminder_sent_week_identifier: Location.last_reminder_sent_week_identifier,
+      last_reminder_sent_week_identifier:
+        Location.last_reminder_sent_week_identifier,
       tenantId: Location.tenant_id,
       tenantName: Tenant.name,
     })
     .from(Location)
-    .innerJoin(Tenant, and(eq(Location.tenant_id, Tenant.id), eq(Tenant.is_demo, false), isNull(Tenant.deletedAt)))
-    .where(and(eq(Location.count_reminder_enabled, true), isNull(Location.deletedAt)));
+    .innerJoin(
+      Tenant,
+      and(
+        eq(Location.tenant_id, Tenant.id),
+        eq(Tenant.is_demo, false),
+        isNull(Tenant.deletedAt),
+      ),
+    )
+    .where(
+      and(
+        eq(Location.count_reminder_enabled, true),
+        isNull(Location.deletedAt),
+      ),
+    );
 
   let locationsMatched = 0;
   let locationsSkippedAlreadySent = 0;
@@ -76,10 +89,19 @@ export async function sendInventoryCountReminders(
   const tenantIdByLocation = new Map<string, string>();
 
   for (const loc of enabledLocations) {
-    if (loc.count_reminder_day === null || !loc.count_reminder_time || !loc.count_designated_user_id) continue;
+    if (
+      loc.count_reminder_day === null ||
+      !loc.count_reminder_time ||
+      !loc.count_designated_user_id
+    )
+      continue;
 
     const matches = doesScheduleMatchNow(
-      { day: loc.count_reminder_day, time: loc.count_reminder_time, tz: loc.count_reminder_tz },
+      {
+        day: loc.count_reminder_day,
+        time: loc.count_reminder_time,
+        tz: loc.count_reminder_tz,
+      },
       now,
     );
     if (!matches) continue;
@@ -88,7 +110,10 @@ export async function sendInventoryCountReminders(
 
     if (loc.last_reminder_sent_week_identifier === weekIdentifier) {
       locationsSkippedAlreadySent++;
-      logger.info({ locationId: loc.id, weekIdentifier }, "Inventory reminder: already sent this week, skipping");
+      logger.info(
+        { locationId: loc.id, weekIdentifier },
+        "Inventory reminder: already sent this week, skipping",
+      );
       continue;
     }
 
@@ -100,7 +125,10 @@ export async function sendInventoryCountReminders(
   const matchedLocationIds = [...designatedUserIdByLocation.keys()];
 
   if (matchedLocationIds.length === 0) {
-    logger.info({ weekIdentifier }, "Inventory reminder cron: no locations to notify this hour");
+    logger.info(
+      { weekIdentifier },
+      "Inventory reminder cron: no locations to notify this hour",
+    );
     return {
       weekIdentifier,
       emailsSent: 0,
@@ -115,9 +143,20 @@ export async function sendInventoryCountReminders(
   // Resolve the designated user for each matched location, if still active.
   const designatedUserIds = [...new Set(designatedUserIdByLocation.values())];
   const activeDesignatedUsers = await database
-    .select({ id: User.id, name: User.name, email: User.email, role: User.role })
+    .select({
+      id: User.id,
+      name: User.name,
+      email: User.email,
+      role: User.role,
+    })
     .from(User)
-    .where(and(eq(User.status, STATUS.active), isNull(User.deletedAt), inArray(User.id, designatedUserIds)));
+    .where(
+      and(
+        eq(User.status, STATUS.active),
+        isNull(User.deletedAt),
+        inArray(User.id, designatedUserIds),
+      ),
+    );
   const activeUserById = new Map(activeDesignatedUsers.map((u) => [u.id, u]));
 
   // For locations whose designated user isn't active, look for a fallback:
@@ -125,10 +164,19 @@ export async function sendInventoryCountReminders(
   const locationIdsNeedingFallback = matchedLocationIds.filter(
     (locId) => !activeUserById.has(designatedUserIdByLocation.get(locId)!),
   );
-  const fallbackByLocation = new Map<string, { id: string; name: string; email: string; role: string }>();
+  const fallbackByLocation = new Map<
+    string,
+    { id: string; name: string; email: string; role: string }
+  >();
   if (locationIdsNeedingFallback.length > 0) {
     const fallbackCandidates = await database
-      .select({ id: User.id, name: User.name, email: User.email, role: User.role, location_id: User.location_id })
+      .select({
+        id: User.id,
+        name: User.name,
+        email: User.email,
+        role: User.role,
+        location_id: User.location_id,
+      })
       .from(User)
       .where(
         and(
@@ -150,12 +198,20 @@ export async function sendInventoryCountReminders(
   const locationsToStamp: string[] = [];
 
   for (const locId of matchedLocationIds) {
-    const designated = activeUserById.get(designatedUserIdByLocation.get(locId)!);
+    const designated = activeUserById.get(
+      designatedUserIdByLocation.get(locId)!,
+    );
     const tenantName = tenantNameByLocation.get(locId) ?? "your organization";
     const tenantId = tenantIdByLocation.get(locId)!;
 
     if (designated) {
-      targets.push({ ...designated, tenantId, tenantName, locationId: locId, isFallback: false });
+      targets.push({
+        ...designated,
+        tenantId,
+        tenantName,
+        locationId: locId,
+        isFallback: false,
+      });
       locationsToStamp.push(locId);
       continue;
     }
@@ -167,7 +223,13 @@ export async function sendInventoryCountReminders(
         { locationId: locId, fallbackUserId: fallback.id },
         "Inventory reminder: designated counter inactive, falling back to location manager",
       );
-      targets.push({ ...fallback, tenantId, tenantName, locationId: locId, isFallback: true });
+      targets.push({
+        ...fallback,
+        tenantId,
+        tenantName,
+        locationId: locId,
+        isFallback: true,
+      });
       locationsToStamp.push(locId);
     } else {
       locationsNoRecipient++;
@@ -180,7 +242,11 @@ export async function sendInventoryCountReminders(
 
   const results = await Promise.allSettled(
     targets.map(async (target) => {
-      const token = createMagicLinkToken({ id: target.id, role: target.role, purpose: "count_magic_link" });
+      const token = createMagicLinkToken({
+        id: target.id,
+        role: target.role,
+        purpose: "count_magic_link",
+      });
       const magicLink = `${clientUrl}/count-entry?token=${token}`;
       return sendInventoryCountReminder({
         to: target.email,
@@ -203,7 +269,10 @@ export async function sendInventoryCountReminders(
   if (locationsToStamp.length > 0) {
     await database
       .update(Location)
-      .set({ last_reminder_sent_week_identifier: weekIdentifier, last_reminder_sent_at: now })
+      .set({
+        last_reminder_sent_week_identifier: weekIdentifier,
+        last_reminder_sent_at: now,
+      })
       .where(inArray(Location.id, locationsToStamp));
   }
 

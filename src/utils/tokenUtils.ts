@@ -1,5 +1,5 @@
-import jwt from "jsonwebtoken"
-import type { jwtTypes } from "../types/jwtTypes.ts"
+import jwt from "jsonwebtoken";
+import type { jwtTypes } from "../types/jwtTypes.ts";
 
 // Narrow, standalone JWT mechanism for the inventory-count magic-link flow
 // only — normal account sessions are Clerk's job now (see
@@ -10,14 +10,14 @@ import type { jwtTypes } from "../types/jwtTypes.ts"
 export const createCountSessionToken = (payload: jwtTypes) => {
   const token = jwt.sign(payload, process.env.JWT_SECRET!, {
     expiresIn: "7d",
-  })
-  return token
-}
+  });
+  return token;
+};
 
 export const verifyToken = (token: string) => {
-  return jwt.verify(token, process.env.JWT_SECRET!) as jwtTypes
-}
+  return jwt.verify(token, process.env.JWT_SECRET!) as jwtTypes;
+};
 
 export const createMagicLinkToken = (payload: jwtTypes) => {
-  return jwt.sign(payload, process.env.JWT_SECRET!, { expiresIn: "24h" })
-}
+  return jwt.sign(payload, process.env.JWT_SECRET!, { expiresIn: "24h" });
+};

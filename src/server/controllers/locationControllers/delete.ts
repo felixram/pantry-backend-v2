@@ -15,14 +15,14 @@ export const deleteLocationProcedure = adminMutation
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "Only administrators can delete locations",
-      })
+      });
     }
 
     if (!ctx.tenantId) {
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "Tenant context required",
-      })
+      });
     }
 
     // Block deletion of a location that still holds stock, rather than
@@ -37,15 +37,15 @@ export const deleteLocationProcedure = adminMutation
           eq(Stock.location_id, input.id),
           eq(Stock.tenant_id, ctx.tenantId),
           isNull(Stock.deletedAt),
-          gt(Stock.qty, 0)
-        )
-      )
+          gt(Stock.qty, 0),
+        ),
+      );
 
     if (stockWithQty.length > 0) {
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: `Cannot delete this location — it has stock on hand for ${stockWithQty.length} product${stockWithQty.length === 1 ? "" : "s"}. Clear stock first.`,
-      })
+      });
     }
 
     const deletedLocation = await ctx.db.transaction(async (tx) => {
@@ -56,10 +56,12 @@ export const deleteLocationProcedure = adminMutation
           deletedAt: new Date(Date.now()),
           deletedBy: ctx.user?.id,
         })
-        .where(and(eq(Location.id, input.id), eq(Location.tenant_id, ctx.tenantId!)))
-        .returning()
+        .where(
+          and(eq(Location.id, input.id), eq(Location.tenant_id, ctx.tenantId!)),
+        )
+        .returning();
 
-      if (!location) return null
+      if (!location) return null;
 
       await tx.insert(LocationAudit).values({
         locationId: location.id,
@@ -67,17 +69,17 @@ export const deleteLocationProcedure = adminMutation
         tenant_id: ctx.tenantId!,
         action: "deleted",
         userId: ctx.user!.id,
-      })
+      });
 
-      return location
-    })
+      return location;
+    });
 
     if (!deletedLocation) {
       throw new TRPCError({
         code: "NOT_FOUND",
         message: "Location not found.",
-      })
+      });
     }
 
-    return { message: "Location deleted successfully." }
-  })
+    return { message: "Location deleted successfully." };
+  });

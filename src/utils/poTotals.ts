@@ -13,7 +13,7 @@
 // once at the end (not per line) to match printed-receipt arithmetic.
 // ============================================================================
 
-import { roundToCent } from "./money.ts"
+import { roundToCent } from "./money.ts";
 
 /**
  * Minimal PO-item shape needed to compute totals. Intentionally not tied to a
@@ -31,25 +31,25 @@ import { roundToCent } from "./money.ts"
  *   not used by the math itself.
  */
 export interface POItemForTotals {
-  qty: number
-  unit_price: number | null
-  received_qty?: number | null
+  qty: number;
+  unit_price: number | null;
+  received_qty?: number | null;
   tax?: {
-    taxAmount?: number | null
-    isTaxable?: boolean | null
-  } | null
+    taxAmount?: number | null;
+    isTaxable?: boolean | null;
+  } | null;
 }
 
 function safeNumber(value: number | null | undefined): number {
-  if (value == null || !Number.isFinite(value)) return 0
-  return value
+  if (value == null || !Number.isFinite(value)) return 0;
+  return value;
 }
 
 function effectiveQty(item: POItemForTotals, useReceived: boolean): number {
   if (useReceived && item.received_qty != null) {
-    return safeNumber(item.received_qty)
+    return safeNumber(item.received_qty);
   }
-  return safeNumber(item.qty)
+  return safeNumber(item.qty);
 }
 
 /**
@@ -64,9 +64,9 @@ export function calculateLineTotal(
   item: POItemForTotals,
   opts?: { useReceived?: boolean },
 ): number {
-  const qty = effectiveQty(item, opts?.useReceived ?? false)
-  const price = safeNumber(item.unit_price)
-  return roundToCent(qty * price)
+  const qty = effectiveQty(item, opts?.useReceived ?? false);
+  const price = safeNumber(item.unit_price);
+  return roundToCent(qty * price);
 }
 
 /**
@@ -78,14 +78,14 @@ export function calculateSubtotal(
   items: POItemForTotals[],
   opts?: { useReceived?: boolean },
 ): number {
-  const useReceived = opts?.useReceived ?? false
-  let sum = 0
+  const useReceived = opts?.useReceived ?? false;
+  let sum = 0;
   for (const item of items) {
-    const qty = effectiveQty(item, useReceived)
-    const price = safeNumber(item.unit_price)
-    sum += qty * price
+    const qty = effectiveQty(item, useReceived);
+    const price = safeNumber(item.unit_price);
+    sum += qty * price;
   }
-  return roundToCent(sum)
+  return roundToCent(sum);
 }
 
 /**
@@ -94,14 +94,14 @@ export function calculateSubtotal(
  * `getById` has run `resolveApplicableTaxRate` per item).
  */
 export function calculateTaxFromItems(items: POItemForTotals[]): number {
-  let sum = 0
+  let sum = 0;
   for (const item of items) {
-    const amount = item.tax?.taxAmount
+    const amount = item.tax?.taxAmount;
     if (amount != null && Number.isFinite(amount)) {
-      sum += amount
+      sum += amount;
     }
   }
-  return roundToCent(sum)
+  return roundToCent(sum);
 }
 
 /**
@@ -110,10 +110,10 @@ export function calculateTaxFromItems(items: POItemForTotals[]): number {
  * per-line amount. Returns 0 for non-finite or non-positive rates.
  */
 export function calculateLineTax(lineTotal: number, taxRate: number): number {
-  const total = safeNumber(lineTotal)
-  const rate = safeNumber(taxRate)
-  if (rate <= 0) return 0
-  return roundToCent(total * (rate / 100))
+  const total = safeNumber(lineTotal);
+  const rate = safeNumber(taxRate);
+  if (rate <= 0) return 0;
+  return roundToCent(total * (rate / 100));
 }
 
 /**
@@ -127,12 +127,12 @@ export function calculateShippingFee(
   freeShippingMinimum: number | null | undefined,
   shippingFee: number | null | undefined,
 ): number {
-  const sub = safeNumber(subtotal)
-  const minimum = safeNumber(freeShippingMinimum)
-  const fee = safeNumber(shippingFee)
-  if (minimum <= 0 || fee <= 0) return 0
-  if (sub >= minimum) return 0
-  return roundToCent(fee)
+  const sub = safeNumber(subtotal);
+  const minimum = safeNumber(freeShippingMinimum);
+  const fee = safeNumber(shippingFee);
+  if (minimum <= 0 || fee <= 0) return 0;
+  if (sub >= minimum) return 0;
+  return roundToCent(fee);
 }
 
 /**
@@ -141,13 +141,13 @@ export function calculateShippingFee(
  * non-finite inputs are tolerated and treated as 0.
  */
 export function calculateGrandTotal(args: {
-  subtotal: number
-  tax: number
-  shipping: number
+  subtotal: number;
+  tax: number;
+  shipping: number;
 }): number {
   return roundToCent(
     safeNumber(args.subtotal) +
       safeNumber(args.tax) +
       safeNumber(args.shipping),
-  )
+  );
 }
